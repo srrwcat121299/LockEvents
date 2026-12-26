@@ -57,6 +57,10 @@ BESIDE_SMOKE = (f"ifelse((({SWIPED}) }} ((576 * #rk) * #rk)),255,(255 * max(0,mi
                 f"(#rear_quiet - ({SINCE_TOUCH} / 0.3)),(({SINCE_TOUCH} - 5) / 0.6))))))")
 
 
+# The events lie on clear glass, so that the river shows through: their words need a shadow to stand out.
+SHADOW = 'shadowRadius="5" shadowDx="0" shadowDy="1" shadowColor="#D9080C2C"'
+
+
 def clock_apps_events():
     out = text(LEFT, 104, 98, "formatDate(ifelse(#time_format,'HH:mm','h:mm'),#time_sys)", font="mipro-medium")
     out += f'<Group alpha="{BESIDE_SMOKE}">\n'
@@ -76,14 +80,14 @@ def clock_apps_events():
         title_x = f"(ifelse(strIsEmpty(@rear_day[{i}]),{LEFT + 24},454) * #rk)"
         out += f'<Group visibility="(#rear_event_count }} {i})">\n'
         out += (f'<Rectangle x="{px(LEFT)}" y="{px(top)}" w="{px(RIGHT - LEFT)}" h="{px(ROW_HEIGHT)}" '
-                f'cornerRadiusExp="{px(24)}" fillColor="#0A0E32" alpha="118"/>\n')
-        out += text(381, mid - 10, 18, f"@rear_day[{i}]", 'align="center" alpha="215"')
-        out += text(381, mid + 20, 29, f"@rear_date[{i}]", 'align="center"')
+                f'cornerRadiusExp="{px(24)}" fillColor="#12FFFFFF" strokeColor="#42FFFFFF" weight="{px(1.5)}" strokeAlign="center"/>\n')
+        out += text(381, mid - 10, 18, f"@rear_day[{i}]", f'align="center" alpha="215" {SHADOW}')
+        out += text(381, mid + 20, 29, f"@rear_date[{i}]", f'align="center" {SHADOW}')
         out += (f'<Rectangle x="{px(426)}" y="{px(mid - 7)}" w="{px(14)}" h="{px(14)}" cornerRadiusExp="{px(7)}" '
                 f'fillColor="@rear_color_{i}" visibility="(! strIsEmpty(@rear_day[{i}]))"/>\n')
-        out += text(RIGHT - 22, mid + 9, 25, f"@rear_when[{i}]", f'name="rear_when_{i}" align="right" alpha="225"')
+        out += text(RIGHT - 22, mid + 9, 25, f"@rear_when[{i}]", f'name="rear_when_{i}" align="right" alpha="225" {SHADOW}')
         out += text(title_x, mid + 11, 31, f"@rear_title[{i}]",
-                    f'ellipsis="true" w="((({RIGHT - 42} * #rk) - {title_x}) - #rear_when_{i}.text_width)"')
+                    f'{SHADOW} ellipsis="true" w="((({RIGHT - 42} * #rk) - {title_x}) - #rear_when_{i}.text_width)"')
         out += "</Group>\n"
     return f'  <Group>\n  <Layer frameRate="-1">\n{out}  </Layer>\n  </Group>\n'
 
