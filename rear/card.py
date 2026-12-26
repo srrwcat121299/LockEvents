@@ -67,7 +67,7 @@ def clock_apps_events():
         title_x = f"(ifelse(strIsEmpty(@rear_day[{i}]),{LEFT + 24},454) * #rk)"
         out += f'<Group visibility="(#rear_event_count }} {i})">\n'
         out += (f'<Rectangle x="{px(LEFT)}" y="{px(top)}" w="{px(RIGHT - LEFT)}" h="{px(ROW_HEIGHT)}" '
-                f'cornerRadiusExp="{px(24)}" fillColor="#0A0E32" alpha="92"/>\n')
+                f'cornerRadiusExp="{px(24)}" fillColor="#0A0E32" alpha="118"/>\n')
         out += text(381, mid - 10, 18, f"@rear_day[{i}]", 'align="center" alpha="215"')
         out += text(381, mid + 20, 29, f"@rear_date[{i}]", 'align="center"')
         out += (f'<Rectangle x="{px(426)}" y="{px(mid - 7)}" w="{px(14)}" h="{px(14)}" cornerRadiusExp="{px(7)}" '
@@ -178,11 +178,10 @@ def before_clouds():
 
 def life():
     """Xiaomi's AI cards draw this way too. In the dimmed state it stands still, but for a new picture each minute."""
-    cards = dict(left=LEFT, right=RIGHT, rows=ROWS, top=ROW_TOP, height=ROW_HEIGHT, gap=ROW_GAP)
-    script = f"const CARDS = {json.dumps(cards)};\n" + (HERE / "life.js").read_text("utf8")
+    script = (HERE / "life.js").read_text("utf8")
     assert "]]>" not in script
     return ('  <JsCanvas name="rear_life" x="0" y="0" w="#view_width" h="#view_height" frameRate="30" aodRefresh="minute" '
-            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "rear_event_count"))
+            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind"))
             + f"    <Script><![CDATA[\n{script}]]></Script>\n  </JsCanvas>\n")
 
 

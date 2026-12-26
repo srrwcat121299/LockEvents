@@ -1,5 +1,5 @@
 // What moves in front of the city: river, birds and the people on the quay, by the hour and the weather. It runs in the
-// card (JsCanvas) and gets sky_turn, sky_kind, rear_event_count and CARDS (where the events are, card.py) from it. A frame starts empty and see-through: no clearRect
+// card (JsCanvas) and gets sky_turn and sky_kind from it. A frame starts empty and see-through: no clearRect
 // here, it would also wipe out the city below.
 const ctx = document.getElementById('c').getContext('2d');
 const W = 976, H = 596, WALK = 573, ROAD = 591, TAU = Math.PI * 2;
@@ -123,6 +123,8 @@ function scene(turn, kind) {
 }
 
 // --- boats, drawn from photos of the real ones: facing right, the waterline at 0, one metre is about 7 px ---
+const QUAY = 517;
+let depth = 46;
 const lamps = () => light < .6, glass = () => lamps() ? '#FFDC93' : tone('#6F93AD');
 /** A line of dashes with square ends: a row of windows or posts in one stroke. */
 function row(color, height, dash, x0, x1, y) { ctx.lineCap = 'butt'; ctx.setLineDash(dash); line(color, height, x0, y, x1, y); ctx.setLineDash([]); ctx.lineCap = 'round' }
@@ -132,7 +134,7 @@ function checker(x0, x1) { row(tone('#F4F2EA'), 5, [], x0, x1, -5); row(tone('#1
 function wake(stern, bow, color) {
   for (let i = 0; i < 4; i++) line('rgba(255,255,255,' + (.34 - i * .07) * (.45 + .55 * light) + ')', 1.6, stern - 8 - i * 15, 1 + i * .9, stern - 20 - i * 17, 1.4 + i * 1.1);
   line('rgba(255,255,255,' + (.25 + .3 * light) + ')', 1.6, stern, .6, bow - 14, .6);
-  if (color && light < .7) for (const side of [8, 24, 44]) { const g = ctx.createLinearGradient(0, 1, 0, 46 - side * .5); g.addColorStop(0, 'rgba(' + color + ',.16)'); g.addColorStop(1, 'rgba(' + color + ',0)'); ctx.fillStyle = g; ctx.fillRect(stern + side, 1, bow - stern - 14 - side * 2, 45 - side * .5) }
+  if (color && light < .7) for (const side of [8, 24, 44]) { const g = ctx.createLinearGradient(0, 1, 0, depth); g.addColorStop(0, 'rgba(' + color + ',.16)'); g.addColorStop(1, 'rgba(' + color + ',0)'); ctx.fillStyle = g; ctx.fillRect(stern + side, 1, bow - stern - 14 - side * 2, depth - 1) }
 }
 /** Saigon Waterbus: yellow, a black band of windows, white roof with red rafts, checkers along the water. */
 function waterbus() {
@@ -223,16 +225,12 @@ const traffic = [...hours(0, 48, weed), ...hours(5, 17, [byDay[1], byDay[4]]), .
   .sort((a, b) => a[2][4] - b[2][4]);
 
 function boats(t, turn, kind) {
-  const cards = Math.min(CARDS.rows, host('rear_event_count', CARDS.rows)), pitch = CARDS.height + CARDS.gap, water = 517, end = CARDS.top + cards * pitch - CARDS.gap;
   for (const [from, to, [cross, every, off, dir, y, size, draw]] of traffic) {
-    const p = (t + off) % every / cross, far = 150 * size; left = turn - p * cross / 3600; // when it set out
-    if (p >= 1 || !(left >= from && left < to || left + 24 >= from && left + 24 < to) || kind === 4 && to < 48) continue;
-    const x = dir > 0 ? p * (W + 2 * far) - far : W + far - p * (W + 2 * far), bob = Math.sin(t * (kind === 3 ? 1.9 : 1.2) + off) * .9 * size;
-    const paint = (alpha, ...r) => { ctx.save(); ctx.beginPath(); for (let i = 0; i < r.length; i += 4) ctx.rect(r[i], r[i + 1], r[i + 2], r[i + 3]); ctx.clip(); ctx.globalAlpha = alpha; at(x, y + bob, size, dir, () => draw(t)); ctx.restore() };
-    const gaps = []; for (let i = 0; i < cards; i++) gaps.push(CARDS.left, CARDS.top + i * pitch - CARDS.gap, CARDS.right - CARDS.left, CARDS.gap);
-    // Behind an event a boat is a little fainter, for the text; the glass of the event darkens it as well.
-    if (cards && x + far > CARDS.left && x - far < CARDS.right && y - 100 * size < end) paint(.55, CARDS.left, CARDS.top, CARDS.right - CARDS.left, end - CARDS.top);
-    paint(1, 0, 0, W, CARDS.top - CARDS.gap, 0, 0, CARDS.left, water, CARDS.right, 0, W - CARDS.right, water, CARDS.left, end, CARDS.right - CARDS.left, water - end, ...gaps);
+    const p = (t + off) % every / cross, far = 150 * size, start = turn - p * cross / 3600;
+    if (p >= 1 || !(start >= from && start < to || start + 24 >= from && start + 24 < to) || kind === 4 && to < 48) continue;
+    // No clipping: on the phone a clip of several parts cut the boats off. So the lights in the water end at the quay.
+    depth = Math.min(46, (QUAY - y) / size);
+    at(dir > 0 ? p * (W + 2 * far) - far : W + far - p * (W + 2 * far), y + Math.sin(t * (kind === 3 ? 1.9 : 1.2) + off) * .9 * size, size, dir, () => draw(t));
   }
 }
 
