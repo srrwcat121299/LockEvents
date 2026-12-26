@@ -1,0 +1,16 @@
+<resources>
+    <color name="icon">#2563EB</color>
+    <string name="app_name">Sự kiện sắp tới</string>
+    <string name="channel">Sự kiện trên màn hình khoá</string>
+    <string name="toggle">Hiện trên màn hình khoá</string>
+    <string name="none">Không có sự kiện nào trong 12 tháng tới.</string>
+    <string name="need_permission">Cần quyền đọc Lịch và gửi Thông báo.</string>
+    <string name="grant">Cấp quyền</string>
+    <string name="app_settings">Cài đặt app (quyền, pin)</string>
+    <string name="hint">HyperOS tắt sẵn thông báo trên màn hình khoá ở hai nơi. Mở “Cài đặt thông báo”, bật “Thông báo Màn hình khóa”, rồi kéo xuống danh mục “Sự kiện trên màn hình khoá” và bật tiếp ở trong đó.\n\nĐể thông báo tự quay lại sau khi khởi động máy, hãy bật “Tự khởi chạy” và đặt pin thành “Không hạn chế”.\n\nTên sự kiện sẽ hiện cả khi máy đang khoá.</string>
+    <string name="notification_settings">Cài đặt thông báo (màn hình khoá)</string>
+    <string name="calendar_warning">⚠ Lịch chỉ được phép đọc khi đang mở app nên thông báo không tự cập nhật được. Mở “Cài đặt app” → Quyền → Lịch → “Luôn cho phép”.</string>
+    <string name="rear_access">Cho màn hình sau hiện icon app có thông báo</string>
+    <string name="blocked_title">Chưa đọc được lịch khi chạy nền</string>
+    <string name="blocked_text">Chạm để mở app và xem cách cấp quyền</string>
+</resources>

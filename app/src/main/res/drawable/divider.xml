@@ -1,0 +1,7 @@
+<!-- Starts under the event title (dot 8dp + gap 8dp). Mid grey: the card is light or dark. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="16dp">
+    <shape>
+        <size android:height="1px" />
+        <solid android:color="#80AAAAAA" />
+    </shape>
+</inset>
