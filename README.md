@@ -2,9 +2,9 @@
 
 App Android hiện các sự kiện sắp tới trong lịch lên **màn hình khoá**, kèm một thẻ cho **màn hình sau của Xiaomi 17 Pro Max**: đồng hồ, thời tiết, icon app có thông báo và 3 sự kiện gần nhất, trên nền TP. Hồ Chí Minh thay đổi theo giờ và thời tiết.
 
-![Thẻ màn hình sau ở các giờ và kiểu thời tiết khác nhau](docs/preview.jpg)
+![Thẻ màn hình sau chuyển động: sáng thứ Hai, hoàng hôn, trời mưa và tối Chủ nhật](docs/preview.webp)
 
-*Ảnh dựng trên máy tính với sự kiện mẫu. Phông chữ trên điện thoại sẽ hơi khác.*
+*Ảnh động dựng trên máy tính với sự kiện mẫu; hiệu ứng mưa và mây trôi của Xiaomi không có trong ảnh. Phông chữ trên điện thoại sẽ hơi khác.*
 
 ## Có gì
 
@@ -17,8 +17,10 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
 **Thẻ màn hình sau**
 
 - Đồng hồ, ngày, nhiệt độ cao/thấp, dự báo 4 giờ tới, 3 sự kiện và tối đa 5 icon app có thông báo.
-- Bitexco, Landmark 81, cầu Ba Son và tháp Vietcombank bên sông Sài Gòn. Màu trời, mặt trời và mặt trăng đi theo giờ mọc, lặn thật.
-- Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết: tập dưỡng sinh buổi sáng, quán cà phê ban ngày, che ô khi mưa.
+- Bitexco, Landmark 81, cầu Ba Son, tháp Vietcombank và IFC One Saigon mang cờ đỏ sao vàng bên sông Sài Gòn. Màu trời, mặt trời và mặt trăng đi theo giờ mọc, lặn thật.
+- Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết: tập dưỡng sinh buổi sáng, quán cà phê ban ngày, che ô khi mưa. Dưới đường, tài xế công nghệ và shipper mang màu Grab, Be, Xanh SM, Shopee cùng taxi Xanh SM chạy qua ngẫu nhiên.
+- Số người và xe theo từng giờ, và việc họ đang làm (đi làm, đưa con đi học, đi chợ, tập thể dục, dạo phố), lấy từ [Điều tra sử dụng thời gian Việt Nam 2022](https://microdata.worldbank.org/catalog/5844). Khảo sát không ghi thứ trong tuần: nhịp Chủ nhật là của những người nghỉ hôm được hỏi, thứ 7 là trung bình của hai kiểu ngày.
+- Tối thứ 7 và Chủ nhật trời quang (18:00 đến 22:30) có hoạt động như phố đi bộ Nguyễn Huệ: ban nhạc, nhóm nhảy, bóng bay và đồ chơi phát sáng.
 
 ## Cài app
 
@@ -73,8 +75,9 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 | `rear/card.py` | Bố cục thẻ, dựng và cài thẻ |
 | `rear/sky.js` | Vẽ bầu trời và thành phố |
 | `rear/life.js` | Vẽ tàu thuyền, người và xe chuyển động |
+| `rear/people.py` | Tính bảng số người ra phố theo giờ cho `life.js` |
 
-Repo không chứa file nào của Xiaomi: `card.py` lấy thẻ thời tiết từ chính điện thoại của bạn. Dự án không liên quan tới Xiaomi hay các hãng tàu được vẽ trong nền.
+Repo không chứa file nào của Xiaomi: `card.py` lấy thẻ thời tiết từ chính điện thoại của bạn. Dự án không liên quan tới Xiaomi hay các hãng tàu, hãng xe được vẽ trong nền.
 
 ## Giấy phép
 

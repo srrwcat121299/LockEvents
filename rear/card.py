@@ -124,6 +124,7 @@ SKY = dict(
     y="ifelse(#sky_up,(345 - (#sky_high * 365)),345)",
     type="num(@daily_weather_type[0])",
     kind="#sky_kinds[#sky_type]",
+    weekday="#day_of_week",  # 1 is Sunday
     # Half as strong behind clouds, a glow only in fog, none in rain.
     sun="ifelse((#sky_kind == 0),1,ifelse(((#sky_kind == 1) || (#sky_kind == 5)),0.55,0))",
 )
@@ -181,7 +182,7 @@ def life():
     script = (HERE / "life.js").read_text("utf8")
     assert "]]>" not in script
     return ('  <JsCanvas name="rear_life" x="0" y="0" w="#view_width" h="#view_height" frameRate="30" aodRefresh="minute" '
-            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind"))
+            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_now", "sky_weekday"))
             + f"    <Script><![CDATA[\n{script}]]></Script>\n  </JsCanvas>\n")
 
 
@@ -196,7 +197,7 @@ def check_sky():
     seen = {}
     for minute in range(1440):
         v = dict(IF=lambda c, a, b: a if c else b, TIMES=TIMES, LONG=long, KIND_OF_TYPE=KIND_OF_TYPE, minute=minute % 60,
-                 hour24=minute // 60, sunset=63480000, sunrise=22080000 + (DAY_MS if minute >= 368 else 0))
+                 hour24=minute // 60, day_of_week=1, sunset=63480000, sunrise=22080000 + (DAY_MS if minute >= 368 else 0))
         for name, exp in SKY.items():
             v["sky_" + name] = eval(python(exp), {"min": min, "max": max, "int": int}, v)
         assert 0 <= v["sky_mix"] <= 1 and v["sky_a"] in range(len(TIMES)) and 0 <= v["sky_high"] <= 1, (minute, v)

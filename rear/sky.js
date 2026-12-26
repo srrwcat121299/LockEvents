@@ -28,12 +28,18 @@ function saigon(x,yb,p,far,night){const L=mix(p[4],p[5],.45),lit=mix(p[4],p[3],.
    x.shadowColor='#FFE2A0';x.shadowBlur=7;x.fillStyle=`rgba(255,240,205,${.85*night})`;x.fillRect(cx+o+.5,yb-h,w-1,1.8);x.shadowBlur=0}
   x.shadowColor='#FFE9BC';x.shadowBlur=14;x.fillStyle=`rgba(255,244,214,${.95*night})`;x.fillRect(cx-1,yb-237,2,22);x.restore()}
  // Bitexco: a lotus bud with the helipad on its side
- const b=458,path=()=>{x.beginPath();x.moveTo(b-20,yb);x.bezierCurveTo(b-26,yb-48,b-21,yb-98,b+3,yb-134);x.bezierCurveTo(b+15,yb-118,b+27,yb-62,b+20,yb);x.closePath()};
+ const b=482,path=()=>{x.beginPath();x.moveTo(b-20,yb);x.bezierCurveTo(b-26,yb-48,b-21,yb-98,b+3,yb-134);x.bezierCurveTo(b+15,yb-118,b+27,yb-62,b+20,yb);x.closePath()};
  path();x.fillStyle=glass(b-24,b+24);x.fill();x.save();path();x.clip();
  x.fillStyle=css(dk,.55);x.beginPath();x.moveTo(b+3,yb-134);x.bezierCurveTo(b-4,yb-92,b+2,yb-40,b+4,yb);x.lineTo(b+30,yb);x.lineTo(b+30,yb-134);x.fill();
  if(night>0){for(let yy=yb-128;yy<yb-3;yy+=5){const up=(yb-yy)/134;x.fillStyle=css(mix([120,190,255],[190,240,255],up),(.2+.5*up*up)*night);x.fillRect(b-30,yy,60,1.7)}}
  x.restore();x.fillStyle=css(dk);x.beginPath();x.moveTo(b+12,yb-90);x.lineTo(b+20,yb-90);x.lineTo(b+33,yb-96);x.lineTo(b+12,yb-96);x.fill();x.fillStyle=css(lit);x.beginPath();x.ellipse(b+24,yb-97,14,2.6,0,0,7);x.fill();
  if(night>0){x.save();x.shadowColor='#8FD8FF';x.shadowBlur=9;x.strokeStyle=`rgba(190,236,255,${.9*night})`;x.lineWidth=1.6;x.beginPath();x.ellipse(b+24,yb-97,14,2.6,0,0,7);x.stroke();x.beginPath();x.moveTo(b-12,yb-106);x.quadraticCurveTo(b-6,yb-121,b+3,yb-134);x.quadraticCurveTo(b+9,yb-126,b+13,yb-112);x.stroke();x.restore()}
+ // IFC One Saigon by Khanh Hoi bridge: a round tower in scales of glass that light up as the flag; by day it is paler
+ const o=445,R=19,wall=()=>{x.beginPath();x.moveTo(o-R,yb);x.lineTo(o-R,yb-95);x.quadraticCurveTo(o,yb-105,o+R,yb-95);x.lineTo(o+R,yb);x.closePath()},on=.62+.38*night;
+ x.save();if(night>0){x.shadowColor=`rgba(255,50,40,${.8*night})`;x.shadowBlur=12}wall();x.fillStyle=css(mix(L,[226,30,32],on));x.fill();x.restore();
+ x.save();wall();x.clip();x.fillStyle=css(mix(L,[255,222,40],.6+.4*on));x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5,r=i%2?6:15.5;x.lineTo(o+Math.sin(a)*r,yb-57-Math.cos(a)*r)}x.fill();
+ x.strokeStyle=css(dk,.3);x.lineWidth=.7;for(let i=-140;i<40;i+=5){x.beginPath();x.moveTo(o-R+i,yb);x.lineTo(o-R+i+60,yb-110);x.moveTo(o+R-i,yb);x.lineTo(o+R-i-60,yb-110);x.stroke()}
+ const g=x.createLinearGradient(o-R,0,o+R,0);[[0,.42],[.3,0],[.65,.06],[1,.5]].forEach(([s,a])=>g.addColorStop(s,css(dk,a)));x.fillStyle=g;x.fillRect(o-R,yb-110,2*R,110);x.fillStyle=css(dk);x.fillRect(o-R,yb-14,2*R,14);x.restore();
  // Vietcombank Tower: two slabs with curved tops
  const v=808;x.fillStyle=glass(v-18,v+2);x.beginPath();x.moveTo(v-17,yb);x.lineTo(v-17,yb-88);x.quadraticCurveTo(v-4,yb-92,v+1,yb-106);x.lineTo(v+1,yb);x.fill();x.fillStyle=css(dk);x.beginPath();x.moveTo(v+2,yb);x.lineTo(v+2,yb-96);x.quadraticCurveTo(v+13,yb-90,v+17,yb-74);x.lineTo(v+17,yb);x.fill();
  if(night>0){const q=rng(3);for(let yy=yb-84;yy<yb-6;yy+=6)for(let xx=v-14;xx<v+14;xx+=5)if(q()<.42){x.fillStyle=`rgba(200,235,205,${.55*night})`;x.fillRect(xx,yy,2.6,3)}}
@@ -59,7 +65,7 @@ function drawCity(x,t,w){const p=sky(t,w),d=day(t),night=1-d,yb=302,r=rng(7),sk=
  x.save();x.beginPath();x.rect(0,yb,W,H);x.clip();x.globalAlpha=.3;x.filter='blur(2.5px)';x.translate(0,yb);x.scale(1,-.8);x.drawImage(sk,0,-yb);x.restore();
  const lamp=(lx,c,l,al,wd)=>{g=x.createLinearGradient(0,yb,0,yb+l);g.addColorStop(0,css(c,al*night));g.addColorStop(1,css(c,0));x.fillStyle=g;x.fillRect(lx,yb+2,wd,l)};
  for(let i=0;i<40;i++)lamp(r()*W,r()<.7?[255,205,125]:[150,195,255],50+r()*120,.3,3+r()*3);
- for(let i=-3;i<4;i++){lamp(636+i*9,[255,226,170],210-Math.abs(i)*26,.36,5);if(i>-3&&i<3)lamp(458+i*9,[120,200,255],140-Math.abs(i)*20,.4,5)}
+ for(let i=-3;i<4;i++){lamp(636+i*9,[255,226,170],210-Math.abs(i)*26,.36,5);if(i>-3&&i<3){lamp(482+i*9,[120,200,255],140-Math.abs(i)*20,.4,5);lamp(442+i*8,[255,60,50],130-Math.abs(i)*20,.42,5)}}
  for(let i=0;i<60;i++){x.fillStyle=`rgba(255,255,255,${.03+.05*d})`;x.fillRect(r()*W,yb+6+r()*280,20+r()*70,1.4)}
  quay(x,p,night,w);if(w=='fog'){x.globalCompositeOperation='source-atop';haze(x,p,d)}}
 /** The near bank, where life.js lets people walk. */

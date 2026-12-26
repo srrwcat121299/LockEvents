@@ -1,5 +1,5 @@
 // What moves in front of the city: river, birds and the people on the quay, by the hour and the weather. It runs in the
-// card (JsCanvas) and gets sky_turn and sky_kind from it. A frame starts empty and see-through: no clearRect
+// card (JsCanvas) and gets the sky_ values from it. A frame starts empty and see-through: no clearRect
 // here, it would also wipe out the city below.
 const ctx = document.getElementById('c').getContext('2d');
 const W = 976, H = 596, WALK = 573, ROAD = 591, TAU = Math.PI * 2;
@@ -7,10 +7,11 @@ const host = (name, other) => { const v = typeof data !== 'undefined' && data ? 
 const clamp = v => Math.max(0, Math.min(1, v)), hash = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) };
 
 // --- colours: by night everything turns towards the blue of the river ---
+const GRAB = '#00B14F', BE = '#FFC61A', XANH = '#12C2C4', SHOPEE = '#EE4D2D'; // they stay brighter by night: the colour is all that tells the companies apart
 let light = 1, tones = {};
 function tone(hex) {
   if (!tones[hex]) {
-    const k = .48 * (1 - light), n = [16, 20, 46], c = [1, 3, 5].map((p, i) => Math.round(parseInt(hex.substr(p, 2), 16) * (1 - k) + n[i] * k));
+    const k = ([GRAB, BE, XANH, SHOPEE].includes(hex) ? .2 : .48) * (1 - light), n = [16, 20, 46], c = [1, 3, 5].map((p, i) => Math.round(parseInt(hex.substr(p, 2), 16) * (1 - k) + n[i] * k));
     tones[hex] = 'rgb(' + c.join() + ')';
   }
   return tones[hex];
@@ -32,7 +33,7 @@ function umbrella(x, y, color) {
   line(tone('#555A66'), 1.4, x, y, x, y - 21);
   ctx.fillStyle = tone(color); ctx.beginPath(); ctx.moveTo(x - 17, y - 17); ctx.quadraticCurveTo(x - 13, y - 29, x, y - 30); ctx.quadraticCurveTo(x + 13, y - 29, x + 17, y - 17); ctx.quadraticCurveTo(x, y - 21, x - 17, y - 17); ctx.fill();
 }
-/** [o]: top, legs, hat, umbrella, dress (ao dai), pole (street vendor), balloon, bag, lean, still. */
+/** [o]: top, legs, hat, umbrella, dress (ao dai), pole (street vendor), balloon, bag, basket (from the market), lean, still. */
 function person(o, step) {
   const swing = o.still ? 0 : o.lean ? .85 : .5, lean = o.lean || 0, hop = o.still ? 0 : Math.abs(Math.sin(step)) * -1.3;
   ctx.translate(0, hop);
@@ -44,6 +45,7 @@ function person(o, step) {
   if (o.dress) { const f = Math.sin(step) * 3; shape(tone(o.top), -4, -35, 4, -35, 4.5, -22, 7 + f, -7, -7 + f, -7, -4.5, -22) }
   else line(tone(o.top), 9, 0, -23, lean * 7, -33);
   if (o.bag) line(tone(o.bag), 6, -5, -30, -5.5, -25);
+  if (o.basket) { for (const f of [2, 5, 8]) line(tone('#6FB04A'), 2.2, f, -17, f + 1.5, -21); shape(tone(o.basket), 0, -18, 10, -18, 9, -9, 1, -9) }
   head(1 + lean * 10, -42, o.hat);
   if (o.umbrella) { limb(lean * 6, -34, 1.1, 2.4, 6, 6, tone(o.top), 3.2); umbrella(9 + lean * 5, -34, o.umbrella) }
   else if (o.pole) {
@@ -59,26 +61,48 @@ function seated(top, hat, t) {
   const sip = Math.max(0, Math.sin(t * .8)) * 6; line(tone(top), 3, 1, -21, 7, -17, 10, -17 - sip);
 }
 function wheel(x, r, turn) { ctx.strokeStyle = tone('#23262F'); ctx.lineWidth = r > 8 ? 1.6 : 3; ctx.beginPath(); ctx.arc(x, -r, r, 0, TAU); ctx.stroke(); const a = Math.cos(turn) * r * .8, b = Math.sin(turn) * r * .8; line(tone('#8C93A3'), 1, x - a, -r - b, x + a, -r + b) }
-function beam() { if (light > .55) return; const g = ctx.createLinearGradient(20, 0, 92, 0); g.addColorStop(0, 'rgba(255,236,180,.5)'); g.addColorStop(1, 'rgba(255,236,180,0)'); shape(g, 20, -20, 92, -26, 92, 0); dot('#FFF4D0', 20, -20, 2.4); dot('#FF4B3E', -23, -17, 1.9) }
-/** [o]: paint, top, helmet, second (rider behind), coat (rain cape), box (delivery). */
-function motorbike(o, t) {
+function beam(front, back) { if (light > .55) return; const g = ctx.createLinearGradient(front, 0, front + 72, 0); g.addColorStop(0, 'rgba(255,236,180,.5)'); g.addColorStop(1, 'rgba(255,236,180,0)'); shape(g, front, -20, front + 72, -26, front + 72, 0); dot('#FFF4D0', front, -20, 2.4); dot('#FF4B3E', back, -17, 1.9) }
+/** [o]: paint, top, helmet, bag, market (shopping in front), second (rider behind, may be a [kid]), coat (rain cape, worn when [wet]), box (delivery), parcels (bags and cartons). */
+function motorbike(o, t, wet) {
   wheel(-15, 7.5, t * 14); wheel(16, 7.5, t * 14);
   shape(tone(o.paint), -23, -17, -4, -19, 2, -10, 9, -10, 12, -25, 17, -24, 16, -8, -12, -7); line(tone('#23262F'), 4, -20, -19, -3, -20); line(tone('#23262F'), 2, 13, -25, 10, -29);
-  if (o.box) { ctx.fillStyle = tone(o.box); ctx.fillRect(-27, -35, 15, 14) }
   const riders = o.second ? [[-13, o.second], [-3, o]] : [[-5, o]];
   for (const [x, r] of riders) {
-    line(tone('#39425C'), 4.4, x, -21, x + 9, -18, x + 8, -8); line(tone(r.top), 9, x, -23, x + 2, -33);
-    if (!o.coat) line(tone(r.top), 3.2, x + 2, -33, x + 8, -27, r === o ? 11 : x + 11, r === o ? -29 : -28);
-    dot(tone(SKIN), x + 4.5, -41, 4.5); ctx.fillStyle = tone(r.helmet); ctx.beginPath(); ctx.arc(x + 3.8, -42, 5.8, Math.PI * .85, TAU * 1.02); ctx.fill();
+    const k = r.kid ? .72 : 1, y = v => (v + 21) * k - 21 - (r.kid ? 2 : 0);
+    line(tone('#39425C'), 4.4, x, -21, x + 9, -18, x + 8, -8); line(tone(r.top), 9 * k, x, y(-23), x + 2, y(-33));
+    if (r.bag) line(tone(r.bag), 6 * k, x - 5, y(-32), x - 6, y(-26));
+    if (!wet) line(tone(r.top), 3.2, x + 2, y(-33), x + 8, y(-27), r === o ? 11 : x + 11, r === o ? -29 : y(-28));
+    dot(tone(SKIN), x + 4.5, y(-41), 4.5 * k); ctx.fillStyle = tone(r.helmet); ctx.beginPath(); ctx.arc(x + 3.8, y(-42), 5.8 * k, Math.PI * .85, TAU * 1.02); ctx.fill();
   }
-  if (o.coat) { const f = Math.sin(t * 13) * 2.2, g = Math.cos(t * 11) * 2; shape(tone(o.coat), -4, -37, 2, -37, 17, -27, 18, -13, 3, -16, -8, -11 + g, -30, -14 + f, -29, -20 + g, -12, -29) }
-  beam();
+  if (wet) { const f = Math.sin(t * 13) * 2.2, g = Math.cos(t * 11) * 2; shape(tone(o.coat), -4, -37, 2, -37, 17, -27, 18, -13, 3, -16, -8, -11 + g, -30, -14 + f, -29, -20 + g, -12, -29) }
+  if (o.market) { for (const f of [5, 8, 11]) line(tone('#6FB04A'), 2.4, f, -21, f + 2, -26); shape(tone('#D8453B'), 2, -22, 13, -22, 12, -11, 3, -11) }
+  if (o.box) { ctx.fillStyle = tone(o.box); ctx.fillRect(-31, -40, 19, 19); ctx.fillStyle = tone('#FFFFFF'); ctx.fillRect(-27, -33, 11, 4); line('rgba(0,0,0,.22)', 1.2, -30, -37, -13, -37) }
+  if (o.parcels) {
+    [[-30, -33, 18, 12], [-28, -43, 13, 10], [-25, -50, 9, 7]].forEach(([x, y, w, h], i) => { ctx.fillStyle = tone(i % 2 ? '#D9B07A' : '#C4935A'); ctx.fillRect(x, y, w, h); ctx.fillStyle = tone('#F0DDB8'); ctx.fillRect(x + w / 2 - 1, y, 2, h) });
+    shape(tone(o.parcels), -33, -22, -9, -22, -11, -7, -31, -7); line(tone('#FFFFFF'), 2, -27, -15, -16, -15);
+  }
+  beam(20, -23);
+}
+/** An electric taxi of Xanh SM. */
+function cab(t) {
+  const paint = tone(XANH), dark = tone('#1E2733'), white = tone('#F4F7F6');
+  shape('rgba(0,0,0,.22)', -50, -3, 50, -3, 46, 2, -46, 2);
+  shape(paint, -47, -24, -39, -38, -33, -41, 6, -41, 12, -39, 27, -26);
+  shape(tone('#A9C4CF'), -41, -26, -35, -37, -13, -37, -13, -26); shape(tone('#A9C4CF'), -9, -26, -9, -37, 6, -37, 20, -26);
+  for (const [x, top] of [[4, XANH], [-26, '#F4F2EA']]) { line(tone(top), 6, x, -25, x, -27); dot(tone(SKIN), x + 1, -31.5, 3.4); ctx.fillStyle = tone(HAIR); ctx.beginPath(); ctx.arc(x + .6, -32.2, 3.7, Math.PI * .95, TAU * .99); ctx.fill() }
+  shape(paint, -49, -22, -46, -26, 27, -26, 42, -22, 48, -17, 49, -7, 46, -5, -47, -5, -50, -9);
+  shape(white, -48, -14, -8, -12, 30, -18, 30, -15, -8, -9, -48, -11); line(dark, 2, -46, -5.5, 46, -5.5);
+  line('rgba(0,0,0,.25)', .9, -11, -25, -11, -7); line('rgba(0,0,0,.25)', .9, 17, -25, 16, -7); line(white, 1.4, -20, -21, -16, -21); line(white, 1.4, 7, -21, 11, -21);
+  shape(paint, 18, -26, 23, -30, 25, -26); shape(white, 42, -21, 47, -17, 41, -18); shape(tone('#D8453B'), -49, -22, -46, -23, -46, -17, -49.5, -17);
+  shape(light < .6 ? '#FFF0B8' : white, -19, -41, -17, -46, -5, -46, -3, -41);
+  for (const x of [-30, 30]) { dot(dark, x, -8, 8.6); dot(tone('#C3CBD3'), x, -8, 5); const a = Math.cos(t * 14) * 4.4, b = Math.sin(t * 14) * 4.4; line(dark, 1.3, x - a, -8 - b, x + a, -8 + b); line(dark, 1.3, x + b, -8 - a, x - b, -8 + a) }
+  beam(47, -49);
 }
 function bicycle(o, t) {
   wheel(-13, 9, t * 6); wheel(14, 9, t * 6); line(tone('#4C8C7A'), 1.8, -13, -9, -6, -21, 9, -22, 1, -8, -13, -9); line(tone('#4C8C7A'), 1.8, 14, -9, 9, -26, 13, -27);
   const a = t * 6; line(tone(o.legs), 3.8, -6, -25, 2, -18 + Math.sin(a) * 3, 1 + Math.cos(a) * 3, -7 + Math.sin(a) * 3); line(tone(o.top), 8.4, -5, -27, -1, -37); line(tone(o.top), 3, -1, -36, 6, -30, 11, -28); head(2, -45, o.hat);
 }
-/** The stall, with its cook and guests; [kind] coffee, soup or bread. */
+/** The stall, with its cook and up to four guests; [kind] coffee, soup or bread. */
 function stall(kind, wet, guests, t) {
   const roof = wet ? '#3F78B8' : { coffee: '#C8503E', soup: '#C8503E', bread: '#E0A33C' }[kind], lamp = light < .6;
   if (lamp) { const g = ctx.createRadialGradient(0, -34, 0, 0, -34, 74); g.addColorStop(0, 'rgba(255,205,120,.42)'); g.addColorStop(1, 'rgba(255,205,120,0)'); ctx.fillStyle = g; ctx.fillRect(-74, -56, 148, 60) }
@@ -87,39 +111,153 @@ function stall(kind, wet, guests, t) {
   for (let i = 0; i < 4; i++) dot(tone(kind === 'coffee' ? '#6B4226' : kind === 'bread' ? '#D99A4E' : '#E6C27A'), 5 + i * 5.5, -22, 2.1);
   line(tone('#6B7080'), 1.8, 13, -19, 13, -50); shape(tone(roof), -20, -43, -12, -52, 38, -52, 46, -43); for (let i = 0; i < 6; i++) dot(tone(i % 2 ? '#F1E7D6' : roof), -14.5 + i * 11, -43, 5.2);
   if (kind !== 'coffee') for (let i = 0; i < 4; i++) { const p = (t * .45 + i / 4) % 1; dot('rgba(255,255,255,' + (.3 * (1 - p)).toFixed(3) + ')', 29 + Math.sin(p * 5 + i) * 3, -20 - p * 20, 2 + p * 4) }
-  if (guests) {
-    ctx.fillStyle = tone('#3E6FB0'); ctx.fillRect(66, -14, 20, 2.6); line(tone('#3E6FB0'), 2, 69, -12, 68, 0); line(tone('#3E6FB0'), 2, 83, -12, 84, 0);
-    ctx.fillStyle = tone(kind === 'coffee' ? '#7A4A2A' : '#F4EFE6'); ctx.fillRect(71, -18.5, 3.4, 4.5); ctx.fillRect(78, -18.5, 3.4, 4.5);
-    at(56, 0, 1, 1, () => seated('#E8E4DA', '', t)); at(97, 0, 1, -1, () => seated('#5E9C76', guests > 1 ? 'long' : '', t + 2));
+  for (let i = 0; i < guests; i += 2) {
+    const x = 66 + i * 28, blue = tone('#3E6FB0'); ctx.fillStyle = blue; ctx.fillRect(x, -14, 20, 2.6); line(blue, 2, x + 3, -12, x + 2, 0); line(blue, 2, x + 17, -12, x + 18, 0);
+    ctx.fillStyle = tone(kind === 'coffee' ? '#7A4A2A' : '#F4EFE6'); ctx.fillRect(x + 5, -18.5, 3.4, 4.5); ctx.fillRect(x + 12, -18.5, 3.4, 4.5);
+    at(x - 10, 0, 1, 1, () => seated(i ? '#F2C14E' : '#E8E4DA', i ? 'long' : '', t + i)); if (guests > i + 1) at(x + 31, 0, 1, -1, () => seated(i ? '#7A5C8E' : '#5E9C76', i ? '' : 'long', t + i + 2));
   }
 }
 function sweeper(t) { const a = Math.sin(t * 2.4); person({ top: '#E88A2C', legs: '#2F4A63', hat: 'nonla', still: true, lean: .25 }, 0); line(tone('#A9814E'), 1.8, 5, -30, 17 + a * 7, -4); shape(tone('#C9A45C'), 15 + a * 7, -6, 20 + a * 7, -5, 25 + a * 8, 0, 11 + a * 8, 0) }
 function taichi(t, i) { const a = Math.sin(t * .7 + i * .4); person({ top: '#F3F1EA', legs: '#F3F1EA', still: true, hat: i ? 'long' : '' }, 0); line(tone('#F3F1EA'), 3.2, 1, -34, 9, -33 - a * 6, 17, -36 - a * 9); line(tone('#F3F1EA'), 3.2, -1, -34, -9, -33 + a * 6, -16, -35 + a * 8) }
 
-// --- who is out: [seconds to cross, seconds till the next, offset, direction, lane, scale, draw] ---
-const walk = (cross, every, off, dir, o, size = .94) => [cross, every, off, dir, WALK, size, t => person(o, t * (o.lean ? 11 : 6.2) / Math.sqrt(size))];
-const ride = (cross, every, off, dir, o) => [cross, every, off, dir, ROAD, 1, t => motorbike(o, t)];
-const bike = (cross, every, off, dir, o) => [cross, every, off, dir, ROAD, 1, t => bicycle(o, t)];
-const vendor = walk(44, 60, 8, 1, { top: '#7A5C8E', legs: '#2B2F40', hat: 'nonla', pole: true });
-const aodai = walk(38, 60, 30, -1, { top: '#F7F6F2', legs: '#F7F6F2', hat: 'long', dress: true });
-const mother = walk(40, 50, 12, -1, { top: '#D9738A', hat: 'long' }), child = walk(40, 50, 10.9, -1, { top: '#F2C14E', balloon: '#E8483F' }, .62);
-const office = walk(34, 45, 3, 1, { top: '#A9C6E8', bag: '#4A3B32' });
-const jogger = walk(17, 28, 5, 1, { top: '#F06B4A', legs: '#23283A', lean: .3 }), jogger2 = walk(19, 36, 20, -1, { top: '#4FB3A2', legs: '#23283A', lean: .3, hat: 'long' });
-const single = ride(9, 17, 2, 1, { paint: '#C73B36', top: '#5B7FB0', helmet: '#F0F0EA' }), pair = ride(10, 23, 11, -1, { paint: '#2F6DA8', top: '#E9E4D8', helmet: '#E05A3C', second: { top: '#E79BB0', helmet: '#F3D25C' } });
-const courier = ride(8, 27, 19, 1, { paint: '#2E8B57', top: '#2FA866', helmet: '#2FA866', box: '#2FA866' }), cyclist = bike(21, 48, 26, 1, { top: '#8C6BB1', legs: '#2B2F40', hat: 'nonla' });
-const lovers = [walk(48, 60, 6, 1, { top: '#E9E4D8' }), walk(48, 60, 5.2, 1, { top: '#E05A6A', hat: 'long', dress: true, legs: '#D9A07A' })];
-const wet = [walk(31, 40, 4, 1, { top: '#A9C6E8', umbrella: '#D8453B' }), walk(34, 52, 24, -1, { top: '#D9738A', hat: 'long', umbrella: '#3E8E9E' }), walk(36, 60, 40, 1, { top: '#F2C14E', umbrella: '#F2C14E' }, .66),
-  ride(12, 19, 3, 1, { paint: '#C73B36', top: '#5B7FB0', helmet: '#F0F0EA', coat: '#6FB7E0' }), ride(13, 25, 14, -1, { paint: '#2F6DA8', top: '#E9E4D8', helmet: '#E05A3C', coat: '#F0A0B4', second: { top: '#F0A0B4', helmet: '#F3D25C' } })];
-const storm = [walk(13, 24, 6, 1, { top: '#A9C6E8', umbrella: '#D8453B', lean: .35 }), walk(12, 34, 22, -1, { top: '#5E9C76', bag: '#4A3B32', lean: .4 }), ride(13, 22, 2, -1, { paint: '#2E8B57', top: '#2FA866', helmet: '#2FA866', coat: '#7FC79A' })];
+// --- who is out: % of the people in the towns in each hour from 0, on a weekday and on a Sunday, by people.py ---
+const CROWD = {
+  work: [[.1,0,.1,.2,.8,1.5,4.2,6.1,3.1,2.3,2.8,3.6,2.1,3.6,2.4,2.2,3.8,6.3,2,1,.7,.5,.5,.1],[0,0,0,0,0,0,0,.1,.2,.2,.1,.1,.1,0,.2,.1,0,.1,0,0,0,0,0,0]],
+  school: [[0,0,0,0,0,.2,3.7,2.9,.6,.2,1.3,1.9,.9,1.6,.3,.7,4.8,2.8,1,.8,.5,.2,.1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],
+  market: [[0,0,.1,0,0,.4,1.4,2.8,2.5,1.5,.9,.4,.2,.2,.3,.3,.8,1.2,.7,.2,.1,.1,.1,0],[0,0,0,0,0,.5,2.1,5.6,6.2,3.7,1.7,.1,.1,.3,.2,.5,1.3,.6,.3,.2,0,.2,.1,0]],
+  trip: [[0,.1,0,0,.3,.7,1.4,1.6,1.1,.8,.9,1.2,1,.8,.7,.8,1.4,1.9,2,1.8,1.4,1.2,.8,.2],[0,.1,0,0,1.2,1.3,2.1,2.1,1.7,1.7,1.9,1.6,1.4,1.7,1.9,2,2.8,2.1,2.5,1.9,1.5,1.3,.9,.1]],
+  shop: [[.5,.3,.2,.2,.5,1.7,6.3,9.5,8.6,5.3,2.9,2.5,2.5,1.2,1.5,2.2,2.5,3.3,2.8,3.3,3.7,2.5,.8,.4],[.5,.2,0,0,.2,1.6,5.9,14.8,15.7,8.7,3.4,1.3,1,.7,2.1,2.5,2.8,1.8,2.2,3.4,3.3,1.7,.3,.3]],
+  eat: [[.2,.1,0,0,.1,.4,2.8,4.2,2.6,1.5,.8,1.7,2.3,.5,.4,.6,.5,1.1,1.4,1.9,2.6,1.7,.5,.1],[.3,.1,0,0,.1,.6,2.1,4.6,4.4,3.3,2.1,1.8,1,.6,1.2,1.4,.7,1,1.7,2.1,1.8,1,.2,.2]],
+  sport: [[0,0,0,0,.4,2.3,1.5,.4,.2,.2,.1,.1,0,.1,.2,.4,1.4,2.3,1.2,1.3,1.3,.4,0,0],[0,0,0,0,.9,3.7,3.2,1.2,.4,.2,.1,.2,.2,.2,.8,1.1,3,3.2,1.3,1.8,2,.4,0,0]],
+  stroll: [[0,0,0,0,.1,.3,1.1,2.1,1.9,1.6,1.3,1,.9,.8,1.2,1.5,1.4,1.3,1.5,1.4,1.6,1.1,.2,0],[0,0,0,0,.1,.6,1.3,2.7,3.1,2.4,2,1.2,1,1.6,2,2.2,1.5,1.9,2.2,1.6,1.5,.9,.1,0]],
+};
+let clock = 12, sunday = 0; // a Saturday is half a Sunday
+/** How many were out for [what], [age] seconds ago. */
+function crowd(what, age = 0) {
+  const h = (clock - age / 3600 + 47.5) % 24, i = Math.floor(h), [week, free] = CROWD[what].map(l => l[i] + (l[(i + 1) % 24] - l[i]) * (h - i));
+  return week + (free - week) * sunday;
+}
+const sum = list => list.reduce((a, b) => a + b), pick = (list, die) => list[Math.floor(die * list.length)];
+/** On which of the parts, each as wide as its number, the die falls. */
+function choose(parts, die) { let left = die * sum(parts); return Math.max(0, parts.findIndex(part => (left -= part) < 0)) }
 
-function scene(turn, kind) {
-  const rain = kind === 3 || kind === 4, late = turn >= 23 || turn < 4.8;
-  if (late) return { moving: rain ? [wet[3]] : [single], still: rain ? [] : [[640, 1, sweeper]] };
-  if (kind === 4) return { moving: storm, still: [[660, 1, t => stall('soup', true, 0, t)]] };
-  if (rain) return { moving: wet, still: [[640, 1, t => stall(turn > 16 ? 'soup' : 'coffee', true, 1, t)]] };
-  if (turn < 7.4) return { moving: [jogger, jogger2, cyclist, single, vendor], still: [[430, 1, t => stall('bread', false, 0, t)], [700, 1, t => taichi(t, 0)], [752, 1, t => taichi(t, 1)], [804, 1, t => taichi(t, 2)]] };
-  if (turn < 16.9) return { moving: [vendor, aodai, office, single, pair, courier, cyclist], still: [[640, 1, t => stall('coffee', false, 2, t)]] };
-  return { moving: [...lovers, mother, child, single, pair, courier], still: [[640, 1, t => stall('soup', false, 2, t)]] };
+/** Each direction is a row of slots, [every] so many seconds. The number of a slot decides, as a die would, whether
+ *  someone comes, who, and up to how [late]: [come] gives [seconds to cross, y, size, drawing] or nothing. */
+function stream(now, salt, every, late, longest, come) {
+  for (const dir of [-1, 1]) for (let k = Math.floor(now / every) - Math.ceil((longest + late) / every); k * every <= now; k++) {
+    const seed = k % 1e5 * 2 + (dir + 1) / 2 + salt, die = i => hash(seed + i * .13), age = now - k * every - die(1) * late;
+    const [cross, y, size, draw] = age >= 0 && come(die, age) || [0], p = age / cross;
+    if (cross && p < 1) at(dir > 0 ? p * (W + 240) - 120 : W + 120 - p * (W + 240), y + dir, size, dir, draw);
+  }
+}
+
+const TOPS = ['#5B7FB0', '#E9E4D8', '#E05A6A', '#5E9C76', '#F2C14E', '#7A5C8E', '#F06B4A', '#4FB3A2', '#E79BB0', '#39425C'], LEGS = ['#39425C', '#2B2F40', '#6B5B4B', '#4A5A78'];
+const PAINTS = ['#C73B36', '#2F6DA8', '#3A3F4E', '#8C93A3', '#E9E4D8'], HELMETS = ['#F0F0EA', '#E05A3C', '#F3D25C', '#3E6FB0', '#39425C', '#E79BB0'];
+const RAINWEAR = ['#6FB7E0', '#F0A0B4', '#B7A6E0', '#D8453B', '#F2C14E'];
+
+// --- on the quay ---
+const dressed = (die, more) => ({ top: pick(TOPS, die(5)), legs: pick(LEGS, die(6)), hat: die(7) < .5 ? 'long' : '', ...more });
+const beside = (x, size, draw) => at(x, 0, size, 1, draw);
+const walkers = [ // sport, shopping, work, school, a stroll, the street vendor
+  (die, step) => person(dressed(die, { legs: '#23283A', lean: .3 }), step),
+  (die, step, rain) => person(dressed(die, { hat: die(9) < .6 ? 'nonla' : 'long', basket: pick(['#D8453B', '#F2F2EE', '#3E8E9E'], die(10)), ...rain }), step),
+  (die, step, rain) => person(dressed(die, { top: pick(['#A9C6E8', '#F4F2EA', '#C9D3E6'], die(5)), bag: '#4A3B32', ...rain }), step),
+  (die, step, rain) => {
+    if (die(9) < .35) return person({ top: '#F7F6F2', legs: '#F7F6F2', hat: 'long', dress: true, bag: '#4A3B32', ...rain }, step);
+    for (const i of die(10) < .6 ? [0, 1] : [0]) beside(-20 * i, .7, () => { person({ top: '#F7F6F2', legs: '#2F4A8A', hat: i ? 'long' : '', bag: i ? '#E05A6A' : '#3E6FB0', ...rain }, step * 1.2 + i); dot(tone('#E03A32'), 2, -34, 2.6) });
+  },
+  (die, step, rain) => {
+    person(dressed(die, rain), step);
+    if (die(9) < .4) beside(-17, 1, () => person({ top: pick(TOPS, die(11)), legs: SKIN, hat: 'long', dress: true, ...rain }, step + .6));
+    else if (die(9) < .75) beside(16, .62, () => person({ top: pick(TOPS, die(11)), balloon: !rain.umbrella && pick(['#E8483F', '#F2C14E', '#4FB3F0'], die(12)), ...rain }, step * 1.3));
+  },
+  (die, step) => person({ top: '#7A5C8E', legs: '#2B2F40', hat: 'nonla', pole: true }, step)];
+
+/** On clear Saturday and Sunday evenings the quay is like Nguyen Hue walking street. */
+const festive = (kind, age = 0) => kind === 0 && sunday > 0 && clock - age / 3600 >= 18 && clock < 22.5;
+
+function walk(now, kind) {
+  const wet = kind === 3 || kind === 4, storm = kind === 4;
+  stream(now, .05, 9, 5, 48, (die, age) => {
+    const parts = [wet ? 0 : crowd('sport', age), crowd('shop', age) * .4, crowd('work', age) * .2, crowd('school', age) * .5, crowd('stroll', age) * (festive(kind, age) ? 4 : 1.2), !wet && clock > 6 && clock < 21 ? .4 : 0];
+    if (die(2) > Math.min(.9, .03 + sum(parts) / 11) * (storm ? .35 : wet ? .6 : 1)) return;
+    const who = choose(parts, die(3)), rain = wet ? { umbrella: pick(RAINWEAR, die(8)), lean: storm ? .35 : 0 } : {};
+    if (who === 1 && die(9) > .8 && !wet) return [21, ROAD - 5, 1, () => bicycle(dressed(die, { hat: 'nonla' }), age)];
+    return [(who ? 36 + die(4) * 12 : 15 + die(4) * 6) / (storm ? 2.6 : 1), WALK, .94, () => walkers[who](die, age * (who && !storm ? 6.4 : 11.4), rain)];
+  });
+}
+
+// --- the walking street ---
+const LEDS = ['#FF5A7A', '#4DD2FF', '#FFD84D', '#7CFF8A', '#C58BFF'];
+function glow(color, x, y, r) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + color + ',.4)'); g.addColorStop(1, 'rgba(' + color + ',0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, r - y) }
+/** Those who stop to watch, on both sides; every third one films it. */
+function audience(t, places) {
+  places.forEach((x, i) => at(x, Math.abs(Math.sin(t * 2.6 + i)) * -1.2, i % 4 === 2 ? .66 : .92, x < 0 ? 1 : -1, () => {
+    person({ top: TOPS[(i * 3 + 1) % TOPS.length], hat: i % 2 ? 'long' : '', still: true }, 0);
+    if (i % 3 === 0) { line(tone(SKIN), 2.6, 3, -33, 11, -42); ctx.fillStyle = '#CFE8FF'; ctx.fillRect(9.5, -48, 3.6, 6.5) }
+  }));
+}
+function band(t) {
+  glow('255,150,90', 0, -26, 72); audience(t, [-78, -63, -51, 52, 66, 80]);
+  for (const x of [-34, 34]) { ctx.fillStyle = tone('#23262F'); ctx.fillRect(x - 6, -25, 12, 25); dot(tone('#8C93A3'), x, -8, 4 + Math.sin(t * 12) * .5); dot(tone('#8C93A3'), x, -18, 2.6); dot(LEDS[Math.floor(t * 3 + x) % 5], x, -28, 2) }
+  at(-13, 0, .96, 1, () => { person({ top: '#F4F2EA', legs: '#23283A', hat: '#C8503E', still: true }, 0); line('#8A5A2E', 3, 5, -26, 19, -35); dot('#C98544', 2, -24, 6); dot('#E0A35C', -3, -21.5, 4.4); dot('#4A2E18', 2, -24, 2); line(tone('#F4F2EA'), 3, -1, -34, -5, -28, 2, -24 + Math.sin(t * 13) * 2.4) });
+  at(12 + Math.sin(t * 1.8) * 1.5, 0, .96, 1, () => { person({ top: '#E0355A', legs: '#E0355A', hat: 'long', dress: true, still: true }, 0); line(tone(SKIN), 2.8, 1, -34, 8, -30, 6.5, -38); dot('#E8EAF0', 6.5, -40, 1.9); const a = Math.sin(t * 1.8); line(tone(SKIN), 2.8, -1, -34, -9, -36 - a * 4, -15, -42 - a * 7) });
+  for (let i = 0; i < 5; i++) { const p = (t * .22 + i / 5) % 1, x = (i % 2 ? 26 : -26) + Math.sin(p * 7 + i) * 7, y = -36 - p * 44; ctx.globalAlpha = 1 - p; dot(LEDS[i], x, y, 2.6); line(LEDS[i], 1.3, x + 2.2, y, x + 2.2, y - 9, x + 6, y - 7); ctx.globalAlpha = 1 }
+}
+function dancers(t) {
+  glow('150,110,255', 0, -26, 58); audience(t + 4, [-56, 55]);
+  for (const x of [-27, 27]) at(x, 0, .94, x < 0 ? 1 : -1, () => {
+    const beat = Math.sin(t * 5), top = x < 0 ? '#F2C14E' : '#4FB3F0'; ctx.translate(beat * 3, 0); person({ top, legs: '#23283A', hat: '#E0355A', still: true }, 0);
+    line(tone(top), 3.2, 1, -34, 9, -36 - beat * 6, 13, -44 - beat * 8); line(tone(top), 3.2, -1, -34, -9, -34 + beat * 7, -14, -41 + beat * 9);
+  });
+  // The one in the middle spins on the head, then stands up for a while
+  const p = t / 7 % 1; at(0, 0, .94, p < .55 ? Math.cos(t * 9) || 1 : 1, () => {
+    if (p < .55) { ctx.translate(0, -47); ctx.scale(1, -1) }
+    person({ top: '#7CC46A', legs: '#39425C', hat: '#F4F2EA', still: p >= .55 }, p < .55 ? 1.2 + Math.sin(t * 3) * .5 : 0);
+  });
+}
+/** Balloons that shine, toys that are shot up and whirl down, and a child with soap bubbles. */
+function toys(t) {
+  glow('90,190,255', 0, -34, 60);
+  for (let i = 0; i < 7; i++) { const x = 13 + (i % 3 - 1) * 11 + Math.sin(t + i) * 1.5, y = -66 - Math.floor(i / 3) * 11 - i % 2 * 4; line('rgba(220,226,240,.6)', .7, 8, -28, x, y); dot(LEDS[i % 5], x, y, 6.4); dot('rgba(255,255,255,.6)', x - 2, y - 2, 1.6) }
+  person({ top: '#5E9C76', hat: 'nonla', still: true }, 0); line(tone('#5E9C76'), 3.2, 1, -34, 8, -28);
+  for (let i = 0; i < 3; i++) { const p = (t / 6 + i / 3) % 1, up = p < .25 ? Math.sin(p * TAU) : 1 - (p - .25) / .75, x = -20 - i * 13 - p * 14, y = -20 - up * (95 + i * 14), a = Math.cos(t * 16 + i) * 6; ctx.globalAlpha = .33; dot(LEDS[i + 1], x, y, 6); ctx.globalAlpha = 1; line('#E8F4FF', 1.4, x - a, y - 2, x + a, y - 2); dot(LEDS[i + 1], x, y, 2.2) }
+  at(-34, 0, .64, -1, () => { person({ top: '#F2C14E', still: true }, 0); line(tone(SKIN), 3, 1, -33, 9, -40) });
+  ctx.lineWidth = 1; for (let i = 0; i < 7; i++) { const p = (t * .16 + i / 7) % 1; ctx.strokeStyle = 'rgba(200,235,255,' + (.85 * (1 - p)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(-42 - p * 46 + Math.sin(p * 9 + i) * 4, -28 - p * 34 - i % 3 * 5, 1.6 + i % 3 * 1.3, 0, TAU); ctx.stroke() }
+}
+
+/** Those who stay in one place: [x, drawing]. */
+function settled(kind) {
+  const wet = kind === 3 || kind === 4, party = festive(kind), guests = kind === 4 ? 0 : party ? 4 : Math.min(4, Math.round(crowd('eat')));
+  if (clock >= 23 || clock < 4.8) return wet ? [] : [[640, sweeper]];
+  if (clock < 7.4) return [[430, t => stall('bread', wet, guests, t)], ...[700, 752, 804].slice(0, wet ? 0 : Math.round(crowd('sport'))).map((x, i) => [x, t => taichi(t, i)])];
+  return [[640, t => stall(clock < 16.9 ? 'coffee' : 'soup', wet, guests, t)], ...(party ? [[395, band], [540, dancers], [880, toys]] : [])];
+}
+
+// --- traffic: locals on their errands, app drivers and shippers in the colours of their company, and taxis ---
+const work = (color, paint, more) => ({ paint, top: color, helmet: color, coat: color, ...more });
+const drivers = [
+  work(GRAB, '#3A3F4E', { box: GRAB }), work(GRAB, '#C73B36', { second: { top: '#F4F2EA', helmet: GRAB } }),
+  work(BE, '#2F6DA8', { box: BE }), work(BE, '#3A3F4E', { second: { top: '#A9C6E8', helmet: BE } }),
+  work(XANH, XANH, { box: XANH }), work(XANH, XANH, { second: { top: '#E79BB0', helmet: XANH } }),
+  work(SHOPEE, '#3A3F4E', { box: SHOPEE }), work(SHOPEE, '#8C93A3', { parcels: SHOPEE })];
+/** [why]: work, school, market or a trip. */
+function local(die, why) {
+  const o = { paint: pick(PAINTS, die(5)), top: pick(TOPS, die(6)), helmet: pick(HELMETS, die(7)), coat: pick(RAINWEAR, die(8)) };
+  if (why === 0) o.bag = '#39425C';
+  if (why === 1) o.second = { top: '#F7F6F2', helmet: pick(HELMETS, die(9)), bag: '#E05A6A', kid: true };
+  if (why === 2) o.market = true;
+  if (why === 3 && die(10) < .6) o.second = { top: pick(TOPS, die(11)), helmet: pick(HELMETS, die(9)) };
+  return o;
+}
+function drive(now, kind) {
+  const wet = kind === 3 || kind === 4, cross = wet ? 12 : 9; // all equally fast, and more apart than a taxi is long
+  stream(now, 0, 4, 1.8, cross, (die, age) => {
+    const why = ['work', 'school', 'market', 'trip'].map(what => crowd(what, age));
+    if (die(2) > Math.min(.95, .1 + sum(why) / 13) * (kind === 4 ? .6 : 1)) return;
+    const who = die(3), taxi = wet ? .3 : .18; if (who < taxi) return [cross, ROAD, 1, () => cab(age)];
+    const o = who < taxi + .4 ? local(die, choose(why, die(4))) : pick(drivers, die(4)); return [cross, ROAD, 1, () => motorbike(o, age, wet)];
+  });
 }
 
 // --- boats, drawn from photos of the real ones: facing right, the waterline at 0, one metre is about 7 px ---
@@ -252,19 +390,18 @@ function splashes(t, n) {
 }
 
 function frame(ms) {
-  const t = (ms === undefined ? Date.now() : ms) / 1000 % 86400, turn = host('sky_turn', 12), kind = host('sky_kind', 0);
+  const seconds = (ms === undefined ? Date.now() : ms) / 1000, t = seconds % 86400, turn = host('sky_turn', 12), kind = host('sky_kind', 0), weekday = host('sky_weekday', 2);
+  clock = host('sky_now', turn * 60) / 60 % 24; sunday = weekday === 1 ? 1 : weekday === 7 ? .5 : 0;
   const now = clamp(Math.min((turn - 5.2) / 1.8, (18.7 - turn) / 1.8)) * (kind === 4 ? .75 : 1);
   if (Math.abs(now - light) > .004) { light = now; tones = {} }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   river(t, kind); boats(t, turn, kind);
   if (kind < 3 && turn > 5.4 && turn < 18.2) birds(t);
   if (kind === 3 || kind === 4) splashes(t, kind === 4 ? 54 : 34);
-  const s = scene(turn, kind);
-  for (const [x, dir, draw] of s.still) at(x, WALK, .94, dir, () => draw(t));
-  for (const lane of [WALK, ROAD]) for (const [cross, every, off, dir, y, size, draw] of s.moving) if (y === lane) {
-    const p = (t + off) % every / cross;
-    if (p < 1) at(dir > 0 ? p * (W + 200) - 100 : W + 100 - p * (W + 200), y, size, dir, () => draw(t));
-  }
+  const party = festive(kind); if (party) walk(seconds, kind); // behind the backs of the audience
+  for (const [x, draw] of settled(kind)) at(x, party ? WALK + 4 : WALK, .94, 1, () => draw(t));
+  if (!party) walk(seconds, kind);
+  drive(seconds, kind);
 }
 function loop() { frame(Date.now()); requestAnimationFrame(loop) }
 frame(Date.now());
