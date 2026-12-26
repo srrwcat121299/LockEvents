@@ -75,3 +75,7 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 | `rear/life.js` | Vẽ tàu thuyền, người và xe chuyển động |
 
 Repo không chứa file nào của Xiaomi: `card.py` lấy thẻ thời tiết từ chính điện thoại của bạn. Dự án không liên quan tới Xiaomi hay các hãng tàu được vẽ trong nền.
+
+## Giấy phép
+
+[MIT](LICENSE). Không bao gồm các biểu tượng thời tiết của Xiaomi xuất hiện trong ảnh minh hoạ.
