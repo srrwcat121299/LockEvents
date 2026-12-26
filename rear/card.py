@@ -50,8 +50,16 @@ def weather():
     return f'    <Layer frameRate="-1">\n<Group visibility="{HAS_WEATHER}">\n{out}</Group>\n    </Layer>\n'
 
 
+# After a touch, unless it became a swipe, the row of the date is hidden while the sentence of life.js stands there.
+SINCE_TOUCH = "((#time_sys - #touch_begin_time) / 1000)"
+SWIPED = " + ".join(f"((#touch_{a} - #touch_begin_{a}) * (#touch_{a} - #touch_begin_{a}))" for a in "xy")
+BESIDE_SMOKE = (f"ifelse((({SWIPED}) }} ((576 * #rk) * #rk)),255,(255 * max(0,min(1,max("
+                f"(#rear_quiet - ({SINCE_TOUCH} / 0.3)),(({SINCE_TOUCH} - 5) / 0.6))))))")
+
+
 def clock_apps_events():
     out = text(LEFT, 104, 98, "formatDate(ifelse(#time_format,'HH:mm','h:mm'),#time_sys)", font="mipro-medium")
+    out += f'<Group alpha="{BESIDE_SMOKE}">\n'
     out += text(LEFT, 148, 29, "formatDate('EEEE, dd/MM',#time_sys)")
 
     out += text(RIGHT, 147, 26, "('+' + int(#rear_app_count - 5))", 'align="right" visibility="(#rear_app_count } 5)"')
@@ -59,6 +67,7 @@ def clock_apps_events():
         left = f"(((({RIGHT + 8} - ifelse((#rear_app_count }} 5),50,0)) - ((min(#rear_app_count,5) - {i}) * 46))) * #rk)"
         out += (f'<Image srcType="ApplicationIcon" srcExp="@rear_app[{i}]" x="{left}" y="{px(118)}" w="{px(38)}" '
                 f'h="{px(38)}" visibility="(#rear_app_count }} {i})"/>\n')
+    out += "</Group>\n"
 
     for i in range(ROWS):
         top = ROW_TOP + i * (ROW_HEIGHT + ROW_GAP)
@@ -84,7 +93,15 @@ VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n
     for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, app=5).items()
 ) + "".join(
     f'  <Var name="rear_{name}_count" type="number" expression="0" const="true"/>\n' for name in ("event", "app")
-) + "".join(f'  <Var name="rear_color_{i}" type="string" expression="@rear_color[{i}]"/>\n' for i in range(ROWS))
+) + """  <Var name="rear_touch" type="number" expression="0" const="true"/>
+  <Var name="rear_quiet" type="number" expression="1" const="true"/>
+  <Var name="rear_watch_touch" expression="#touch_begin_time" threshold="1">
+    <Trigger>
+      <VariableCommand name="rear_quiet" expression="ifelse(((#touch_begin_time - #rear_touch) { 5600),0,1)" type="number"/>
+      <VariableCommand name="rear_touch" expression="#touch_begin_time" type="number"/>
+    </Trigger>
+  </Var>
+""" + "".join(f'  <Var name="rear_color_{i}" type="string" expression="@rear_color[{i}]"/>\n' for i in range(ROWS))
 
 
 # --- the city behind it ---

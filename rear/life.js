@@ -1,7 +1,7 @@
 // What moves in front of the city: river, birds and the people on the quay, by the hour and the weather. It runs in the
 // card (JsCanvas) and gets the sky_ values from it. A frame starts empty and see-through: no clearRect
 // here, it would also wipe out the city below.
-const ctx = document.getElementById('c').getContext('2d');
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 const W = 976, H = 596, WALK = 573, ROAD = 591, TAU = Math.PI * 2;
 const host = (name, other) => { const v = typeof data !== 'undefined' && data ? Number(data[name]) : NaN; return isFinite(v) ? v : other };
 const clamp = v => Math.max(0, Math.min(1, v)), hash = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s) };
@@ -398,6 +398,58 @@ function splashes(t, n) {
   for (let i = 0; i < n; i++) { const c = t * 1.7 + hash(i) * 9, k = Math.floor(c), p = c - k, x = hash(i * 31 + k * 7.3) * W, street = i % 3, y = street ? 548 + hash(i * 17 + k * 3.1) * 44 : 312 + hash(i * 13 + k * 5.7) * 200; ctx.strokeStyle = 'rgba(225,236,250,' + (.5 * (1 - p)).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(x, y, 1 + p * 9, .5 + p * 2.8, 0, 0, TAU); ctx.stroke() }
 }
 
+// --- a touch lets a sentence rise from the city like smoke ---
+// From one hour to another, on which days or in which weather, what the city says to whoever touches it.
+const SAYINGS = [
+  [0, 4, '', 'Khuya rồi, gác lại hết, ngủ thôi'], [0, 4, '', 'Có gì mà nghĩ hoài vậy? Mai tính nha'], [0, 4, '', 'Đèn phố vẫn thức cùng bạn đây'], [0, 3.5, '', 'Thành phố ngủ rồi, còn mình bạn thức'],
+  [3.5, 5.5, '', 'Sài Gòn còn mơ, bạn dậy sớm ghê'], [3.5, 5.5, '', 'Nghe không? Tiếng chổi tre đầu ngày'], [4, 5.5, '', 'Trời sắp sáng rồi đó'],
+  [5.5, 8, '', 'Thành phố vừa mở mắt, chào bạn!'], [5, 9, '', 'Ngày mới rồi, nhẹ nhàng thôi nha'], [5, 8.5, '', 'Thơm mùi cà phê đầu hẻm chưa?'], [5.8, 7.5, 'c', 'Nắng mới lên kìa, hít một hơi thật sâu'],
+  [6.5, 9, 'w', 'Đường đông, mà đi đâu vội vậy?'], [6.5, 9, '', 'Ăn sáng chưa? Đừng để bụng đói nha'], [7, 11, 'w', 'Hôm nay rồi cũng sẽ ổn thôi'],
+  [7, 11, 's', 'Chủ nhật mà, cứ thong thả thôi'], [7, 17, 's', 'Hôm nay không ai hối bạn hết'], [8, 22, 'e', 'Cuối tuần rồi, thương mình chút đi'], [8, 21, '', 'Hôm nào rảnh, gọi về nhà một cuộc nha'],
+  [8.5, 11.5, '', 'Bạn đang làm tốt lắm rồi đó'], [8.5, 17, '', 'Mệt thì ngó ra sông một chút'],
+  [11, 13, '', 'Cơm trưa chưa? Ăn cho ngon nha'], [11.5, 13.5, '', 'Nghỉ tay chút đi, việc còn đó mà'], [12, 14, '', 'Chợp mắt một lát, không ai la đâu'],
+  [13.5, 16, '', 'Buồn ngủ hả? Cà phê sữa đá nha'], [13.5, 16.5, '', 'Chiều trôi chậm, mình cũng chậm thôi'], [14.5, 17, 'f', 'Ráng chút nữa là được về rồi'], [13, 17, 's', 'Chiều Chủ nhật, lười chút cũng được'],
+  [16, 18.5, 'd', 'Gió sông lên rồi, mát ghê'], [17.2, 18, 'c', 'Hoàng hôn kìa, đứng lại ngắm chút đi'], [16.8, 18.5, 'f', 'Tan tầm rồi, bỏ việc lại đó nha'], [17, 19.5, 'w', 'Về thôi, hôm nay vậy là đủ rồi'],
+  [17, 19.5, '', 'Nhà ai nấu gì mà thơm quá'], [18, 21, '', 'Đèn lên rồi, thành phố đẹp ha'], [18, 20, '', 'Bữa tối ngon miệng nha'],
+  [19, 23, '', 'Hôm nay của bạn thế nào?'], [19, 23, '', 'Bạn đã cố gắng nhiều rồi đó'], [19.5, 22.5, '', 'Đang nhớ ai thì nhắn đi'],
+  [21, 24, '', 'Muộn rồi, về cẩn thận nha'], [21, 24, '', 'Chuyện hôm nay để hôm nay thôi'], [22, 24, '', 'Ngủ ngon nha, mai lại là ngày mới'], [22, 24, '', 'Phố vắng dần, nghe lòng nhẹ hơn'], [21, 24, 's', 'Mai thứ Hai rồi, ngủ sớm nha'],
+  [5, 22, 'r', 'Mưa rồi, ghé vào trú chút nha'], [5, 22, 'r', 'Mưa Sài Gòn mà, lát là tạnh thôi'], [5, 22, 'r', 'Có áo mưa chưa? Đừng để ướt nha'], [7, 24, 'r', 'Mưa thế này, tự nhiên nhớ ai ghê'],
+  [21, 24, 'r', 'Mưa rơi ngoài hiên, ngủ cho ngon'], [0, 5, 'r', 'Mưa rơi ngoài hiên, ngủ cho ngon'],
+  [18, 22.5, 'p', 'Phố vui quá, ra đây với mọi người đi'], [18, 22.5, 'p', 'Nghe hát một bài rồi hẵng về nha'],
+];
+const fits = (when, kind) => !when || { w: sunday < 1, f: !sunday, s: sunday === 1, e: sunday > 0, r: kind === 3 || kind === 4, d: kind < 3, c: !kind, p: festive(kind) }[when];
+let smoke = [], finger = null, said = '';
+function say(x, now, kind) {
+  const all = SAYINGS.filter(([from, to, when]) => clock >= from && clock < to && fits(when, kind)).map(s => s[3]), other = all.filter(s => s !== said);
+  said = pick(other.length ? other : all, Math.random());
+  font(); const letters = [...said], wide = letters.map(c => ctx.measureText(c).width || 14), half = sum(wide) / 2;
+  let left = Math.max(328 + half, Math.min(944 - half, isFinite(x) ? x : 636)) - half;
+  hush(now); smoke.push({ now, end: 0, letters: letters.map((c, i) => [c, (left += wide[i]) - wide[i] / 2, i / letters.length]) });
+}
+function hush(now) { for (const s of smoke) s.end = s.end || now }
+function font() { ctx.font = '600 27px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle' }
+/** It stands in the row of the date, which card.py hides for as long, and is gone before it reaches the clock. */
+function rise(now) {
+  smoke = smoke.filter(s => now - s.now < 6 && (!s.end || now - s.end < .35));
+  if (!smoke.length) return;
+  ctx.save(); font();
+  for (const s of smoke) for (const [c, x, part] of s.letters) {
+    const age = now - s.now - part * .6, go = Math.max(0, age - 2), alpha = clamp(age / .5) * clamp(1 - go / 2.8) * (s.end ? clamp(1 - (now - s.end) / .35) : 1);
+    if (alpha < .01) continue;
+    ctx.save();
+    ctx.translate(x + Math.sin(age * 1.1 + part * 12) * go * 3.2 + (part - .5) * go * 26, 160 - 8 * clamp(age / .8) - go * 7 - go * go * 1.6);
+    ctx.rotate(Math.sin(age + part * 17) * go * .05); ctx.scale(1 + go * .07, 1 + go * .07);
+    ctx.fillStyle = '#ffffff'; ctx.globalAlpha = alpha * .16;
+    if (go) for (const [dx, dy] of [[-2, 1], [2, -1], [0, -3], [1, 3]]) ctx.fillText(c, dx * go, dy * go);
+    ctx.fillStyle = '#121a40'; ctx.globalAlpha = alpha * .4; ctx.fillText(c, 1, 1.6);
+    ctx.fillStyle = '#ffffff'; ctx.globalAlpha = alpha; ctx.fillText(c, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+canvas.addEventListener('pointerdown', e => { finger = [e.clientX, e.clientY]; say(e.clientX, Date.now() / 1000, host('sky_kind', 0)) });
+canvas.addEventListener('pointermove', e => { if (finger && Math.hypot(e.clientX - finger[0], e.clientY - finger[1]) > 24) { finger = null; hush(Date.now() / 1000) } }); // a swipe
+
 function frame(ms) {
   const seconds = (ms === undefined ? Date.now() : ms) / 1000, t = seconds % 86400, turn = host('sky_turn', 12), kind = host('sky_kind', 0), weekday = host('sky_weekday', 2);
   clock = host('sky_now', turn * 60) / 60 % 24; sunday = weekday === 1 ? 1 : weekday === 7 ? .5 : 0;
@@ -411,6 +463,7 @@ function frame(ms) {
   for (const [x, draw] of settled(kind)) at(x, party ? WALK + 4 : WALK, .94, 1, () => draw(t));
   if (!party) walk(seconds, kind);
   drive(seconds, kind);
+  rise(seconds);
 }
 function loop() { frame(Date.now()); requestAnimationFrame(loop) }
 frame(Date.now());
