@@ -217,16 +217,21 @@ const cruises = [[105, 120, 20, 1, 331, .42, princess], [70, 92, 0, -1, 336, .42
 const lastBus = [38, 90, 36, -1, 513, 1, waterbus];
 const quiet = [[150, 170, 0, -1, 338, .5, sampan], [110, 130, 40, 1, 512, .95, sampan]];
 
+/** From and to which hour each of them sets out; one that is on its way finishes its trip. */
+const hours = (from, to, boats) => boats.map(b => [from, to, b]);
+const traffic = [...hours(0, 48, weed), ...hours(5, 17, [byDay[1], byDay[4]]), ...hours(7.4, 17, byDay.filter((b, i) => i !== 1 && i !== 4)), ...hours(17, 22.7, cruises), ...hours(17, 21, [lastBus]), ...hours(22.7, 31.4, quiet)]
+  .sort((a, b) => a[2][4] - b[2][4]);
+
 function boats(t, turn, kind) {
-  const late = turn >= 22.7 || turn < 5, sail = kind === 4 ? [] : late ? quiet : turn < 7.4 ? [...quiet, byDay[1], byDay[4]] : turn < 17 ? byDay : turn < 21 ? [...cruises, lastBus] : cruises;
   const cards = Math.min(CARDS.rows, host('rear_event_count', CARDS.rows)), pitch = CARDS.height + CARDS.gap, water = 517, end = CARDS.top + cards * pitch - CARDS.gap;
-  for (const [cross, every, off, dir, y, size, draw] of [...weed, ...sail].sort((a, b) => a[4] - b[4])) {
-    const p = (t + off) % every / cross, far = 150 * size; if (p >= 1) continue;
+  for (const [from, to, [cross, every, off, dir, y, size, draw]] of traffic) {
+    const p = (t + off) % every / cross, far = 150 * size; left = turn - p * cross / 3600; // when it set out
+    if (p >= 1 || !(left >= from && left < to || left + 24 >= from && left + 24 < to) || kind === 4 && to < 48) continue;
     const x = dir > 0 ? p * (W + 2 * far) - far : W + far - p * (W + 2 * far), bob = Math.sin(t * (kind === 3 ? 1.9 : 1.2) + off) * .9 * size;
     const paint = (alpha, ...r) => { ctx.save(); ctx.beginPath(); for (let i = 0; i < r.length; i += 4) ctx.rect(r[i], r[i + 1], r[i + 2], r[i + 3]); ctx.clip(); ctx.globalAlpha = alpha; at(x, y + bob, size, dir, () => draw(t)); ctx.restore() };
     const gaps = []; for (let i = 0; i < cards; i++) gaps.push(CARDS.left, CARDS.top + i * pitch - CARDS.gap, CARDS.right - CARDS.left, CARDS.gap);
-    // Behind the glass of an event a boat is faint, so that the text stays easy to read.
-    if (cards && x + far > CARDS.left && x - far < CARDS.right && y - 100 * size < end) paint(.3, CARDS.left, CARDS.top, CARDS.right - CARDS.left, end - CARDS.top);
+    // Behind an event a boat is a little fainter, for the text; the glass of the event darkens it as well.
+    if (cards && x + far > CARDS.left && x - far < CARDS.right && y - 100 * size < end) paint(.55, CARDS.left, CARDS.top, CARDS.right - CARDS.left, end - CARDS.top);
     paint(1, 0, 0, W, CARDS.top - CARDS.gap, 0, 0, CARDS.left, water, CARDS.right, 0, W - CARDS.right, water, CARDS.left, end, CARDS.right - CARDS.left, water - end, ...gaps);
   }
 }
