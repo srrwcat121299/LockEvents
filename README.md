@@ -18,7 +18,7 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
 
 - Đồng hồ, ngày, nhiệt độ cao/thấp, dự báo 4 giờ tới, 3 sự kiện và tối đa 5 icon app có thông báo.
 - Bitexco, Landmark 81, cầu Ba Son, tháp Vietcombank và IFC One Saigon mang cờ đỏ sao vàng bên sông Sài Gòn. Màu trời, mặt trời và mặt trăng đi theo giờ mọc, lặn thật.
-- Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết: tập dưỡng sinh buổi sáng, quán cà phê ban ngày, che ô khi mưa. Dưới đường, tài xế công nghệ và shipper mang màu Grab, Be, Xanh SM, Shopee cùng taxi Xanh SM chạy qua ngẫu nhiên.
+- Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết: tập dưỡng sinh buổi sáng, quán cà phê ban ngày, che ô khi mưa. Dưới đường, tài xế công nghệ và shipper mang màu Grab, Be, Xanh SM, Shopee cùng taxi Xanh SM chạy qua ngẫu nhiên, thành từng cụm như vừa qua đèn đỏ.
 - Số người và xe theo từng giờ, và việc họ đang làm (đi làm, đưa con đi học, đi chợ, tập thể dục, dạo phố), lấy từ [Điều tra sử dụng thời gian Việt Nam 2022](https://microdata.worldbank.org/catalog/5844). Khảo sát không ghi thứ trong tuần: nhịp Chủ nhật là của những người nghỉ hôm được hỏi, thứ 7 là trung bình của hai kiểu ngày.
 - Tối thứ 7 và Chủ nhật trời quang (18:00 đến 22:30) có hoạt động như phố đi bộ Nguyễn Huệ: ban nhạc, nhóm nhảy, bóng bay và đồ chơi phát sáng.
 

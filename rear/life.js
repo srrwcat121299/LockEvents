@@ -142,12 +142,14 @@ const sum = list => list.reduce((a, b) => a + b), pick = (list, die) => list[Mat
 function choose(parts, die) { let left = die * sum(parts); return Math.max(0, parts.findIndex(part => (left -= part) < 0)) }
 
 /** Each direction is a row of slots, [every] so many seconds. The number of a slot decides, as a die would, whether
- *  someone comes, who, and up to how [late]: [come] gives [seconds to cross, y, size, drawing] or nothing. */
+ *  someone comes, who, and up to how [late]: [come] gives a list of [seconds to cross, y, size, drawing, px behind]. */
 function stream(now, salt, every, late, longest, come) {
   for (const dir of [-1, 1]) for (let k = Math.floor(now / every) - Math.ceil((longest + late) / every); k * every <= now; k++) {
     const seed = k % 1e5 * 2 + (dir + 1) / 2 + salt, die = i => hash(seed + i * .13), age = now - k * every - die(1) * late;
-    const [cross, y, size, draw] = age >= 0 && come(die, age) || [0], p = age / cross;
-    if (cross && p < 1) at(dir > 0 ? p * (W + 240) - 120 : W + 120 - p * (W + 240), y + dir, size, dir, draw);
+    if (age >= 0) for (const [cross, y, size, draw, behind = 0] of come(die, age)) {
+      const way = age / cross * (W + 240) - behind;
+      if (way >= 0 && way < W + 240) at(dir > 0 ? way - 120 : W + 120 - way, y + dir, size, dir, draw);
+    }
   }
 }
 
@@ -160,7 +162,7 @@ const dressed = (die, more) => ({ top: pick(TOPS, die(5)), legs: pick(LEGS, die(
 const beside = (x, size, draw) => at(x, 0, size, 1, draw);
 const walkers = [ // sport, shopping, work, school, a stroll, the street vendor
   (die, step) => person(dressed(die, { legs: '#23283A', lean: .3 }), step),
-  (die, step, rain) => person(dressed(die, { hat: die(9) < .6 ? 'nonla' : 'long', basket: pick(['#D8453B', '#F2F2EE', '#3E8E9E'], die(10)), ...rain }), step),
+  (die, step, rain) => person(dressed(die, { hat: die(9) < .2 ? 'nonla' : 'long', basket: pick(['#D8453B', '#F2F2EE', '#3E8E9E'], die(10)), ...rain }), step),
   (die, step, rain) => person(dressed(die, { top: pick(['#A9C6E8', '#F4F2EA', '#C9D3E6'], die(5)), bag: '#4A3B32', ...rain }), step),
   (die, step, rain) => {
     if (die(9) < .35) return person({ top: '#F7F6F2', legs: '#F7F6F2', hat: 'long', dress: true, bag: '#4A3B32', ...rain }, step);
@@ -179,11 +181,11 @@ const festive = (kind, age = 0) => kind === 0 && sunday > 0 && clock - age / 360
 function walk(now, kind) {
   const wet = kind === 3 || kind === 4, storm = kind === 4;
   stream(now, .05, 9, 5, 48, (die, age) => {
-    const parts = [wet ? 0 : crowd('sport', age), crowd('shop', age) * .4, crowd('work', age) * .2, crowd('school', age) * .5, crowd('stroll', age) * (festive(kind, age) ? 4 : 1.2), !wet && clock > 6 && clock < 21 ? .4 : 0];
-    if (die(2) > Math.min(.9, .03 + sum(parts) / 11) * (storm ? .35 : wet ? .6 : 1)) return;
+    const parts = [wet ? 0 : crowd('sport', age), crowd('shop', age) * .4, crowd('work', age) * .2, crowd('school', age) * .5, crowd('stroll', age) * (festive(kind, age) ? 4 : 1.2), !wet && clock > 6 && clock < 21 ? .1 : 0];
+    if (die(2) > Math.min(.9, .03 + sum(parts) / 11) * (storm ? .35 : wet ? .6 : 1)) return [];
     const who = choose(parts, die(3)), rain = wet ? { umbrella: pick(RAINWEAR, die(8)), lean: storm ? .35 : 0 } : {};
-    if (who === 1 && die(9) > .8 && !wet) return [21, ROAD - 5, 1, () => bicycle(dressed(die, { hat: 'nonla' }), age)];
-    return [(who ? 36 + die(4) * 12 : 15 + die(4) * 6) / (storm ? 2.6 : 1), WALK, .94, () => walkers[who](die, age * (who && !storm ? 6.4 : 11.4), rain)];
+    if (who === 1 && die(9) > .85 && !wet) return [[21, ROAD - 5, 1, () => bicycle(dressed(die, { hat: 'nonla' }), age)]];
+    return [[(who ? 36 + die(4) * 12 : 15 + die(4) * 6) / (storm ? 2.6 : 1), WALK, .94, () => walkers[who](die, age * (who && !storm ? 6.4 : 11.4), rain)]];
   });
 }
 
@@ -220,7 +222,7 @@ function dancers(t) {
 function toys(t) {
   glow('90,190,255', 0, -34, 60);
   for (let i = 0; i < 7; i++) { const x = 13 + (i % 3 - 1) * 11 + Math.sin(t + i) * 1.5, y = -66 - Math.floor(i / 3) * 11 - i % 2 * 4; line('rgba(220,226,240,.6)', .7, 8, -28, x, y); dot(LEDS[i % 5], x, y, 6.4); dot('rgba(255,255,255,.6)', x - 2, y - 2, 1.6) }
-  person({ top: '#5E9C76', hat: 'nonla', still: true }, 0); line(tone('#5E9C76'), 3.2, 1, -34, 8, -28);
+  person({ top: '#5E9C76', hat: '#3E6FB0', still: true }, 0); line(tone('#5E9C76'), 3.2, 1, -34, 8, -28);
   for (let i = 0; i < 3; i++) { const p = (t / 6 + i / 3) % 1, up = p < .25 ? Math.sin(p * TAU) : 1 - (p - .25) / .75, x = -20 - i * 13 - p * 14, y = -20 - up * (95 + i * 14), a = Math.cos(t * 16 + i) * 6; ctx.globalAlpha = .33; dot(LEDS[i + 1], x, y, 6); ctx.globalAlpha = 1; line('#E8F4FF', 1.4, x - a, y - 2, x + a, y - 2); dot(LEDS[i + 1], x, y, 2.2) }
   at(-34, 0, .64, -1, () => { person({ top: '#F2C14E', still: true }, 0); line(tone(SKIN), 3, 1, -33, 9, -40) });
   ctx.lineWidth = 1; for (let i = 0; i < 7; i++) { const p = (t * .16 + i / 7) % 1; ctx.strokeStyle = 'rgba(200,235,255,' + (.85 * (1 - p)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(-42 - p * 46 + Math.sin(p * 9 + i) * 4, -28 - p * 34 - i % 3 * 5, 1.6 + i % 3 * 1.3, 0, TAU); ctx.stroke() }
@@ -250,13 +252,20 @@ function local(die, why) {
   if (why === 3 && die(10) < .6) o.second = { top: pick(TOPS, die(11)), helmet: pick(HELMETS, die(9)) };
   return o;
 }
+/** They come in packs, as if let go by a traffic light. As many are on the road as the survey has on their way: about
+ *  one for 2%. App drivers and taxis are out all day, so among many they are fewer. All are equally fast. */
 function drive(now, kind) {
-  const wet = kind === 3 || kind === 4, cross = wet ? 12 : 9; // all equally fast, and more apart than a taxi is long
-  stream(now, 0, 4, 1.8, cross, (die, age) => {
-    const why = ['work', 'school', 'market', 'trip'].map(what => crowd(what, age));
-    if (die(2) > Math.min(.95, .1 + sum(why) / 13) * (kind === 4 ? .6 : 1)) return;
-    const who = die(3), taxi = wet ? .3 : .18; if (who < taxi) return [cross, ROAD, 1, () => cab(age)];
-    const o = who < taxi + .4 ? local(die, choose(why, die(4))) : pick(drivers, die(4)); return [cross, ROAD, 1, () => motorbike(o, age, wet)];
+  const wet = kind === 3 || kind === 4, cross = wet ? 12 : 9;
+  stream(now, 0, 9, 3, cross * 1.6, (die, age) => {
+    const why = ['work', 'school', 'market', 'trip'].map(what => crowd(what, age)), out = sum(why), pack = [];
+    const size = Math.floor(Math.max(.15, .245 * out) * (kind === 4 ? .45 : wet ? .75 : 1) * (.4 + 1.2 * die(2)) + die(3));
+    for (let i = 0, behind = 0, last = 0; i < size; i++) {
+      const own = n => die(n + 20 * (i + 1)), native = own(3) < out / (out + 6), taxi = !native && own(4) < (wet ? .45 : .3), half = taxi ? 62 : 15 + own(1) * 9;
+      const o = native ? local(own, choose(why, own(4))) : pick(drivers, own(2));
+      if (i) behind += last + half; last = half;
+      pack.push([cross, ROAD + [-1, -4, 1][i % 3], 1, () => taxi ? cab(age) : motorbike(o, age, wet), behind]);
+    }
+    return pack.sort((a, b) => a[1] - b[1]);
   });
 }
 
