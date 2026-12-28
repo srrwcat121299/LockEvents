@@ -607,9 +607,19 @@ const SAYINGS = [
   [21, 24, '', 'Muộn rồi, về cẩn thận nha'], [21, 24, '', 'Chuyện hôm nay để hôm nay thôi'], [22, 24, '', 'Ngủ ngon nha, mai lại là ngày mới'], [22, 24, '', 'Phố vắng dần, nghe lòng nhẹ hơn'], [21, 24, 's', 'Mai thứ Hai rồi, ngủ sớm nha'],
   [5, 22, 'r', 'Mưa rồi, ghé vào trú chút nha'], [5, 22, 'r', 'Mưa Sài Gòn mà, lát là tạnh thôi'], [5, 22, 'r', 'Có áo mưa chưa? Đừng để ướt nha'], [7, 24, 'r', 'Mưa thế này, tự nhiên nhớ ai ghê'],
   [21, 24, 'r', 'Mưa rơi ngoài hiên, ngủ cho ngon'], [0, 5, 'r', 'Mưa rơi ngoài hiên, ngủ cho ngon'],
-  [18, 22.5, 'p', 'Phố vui quá, ra đây với mọi người đi'], [18, 22.5, 'p', 'Nghe hát một bài rồi hẵng về nha'],
+  [0, 4, 'c', 'Nằm xuống đi, trăng canh cho rồi'], [0, 4, '', 'Mì khuya hả? Ăn rồi ngủ nha'], [0, 4.5, '', 'Đêm yên rồi, lòng cũng yên nha'], [2, 5, '', 'Chợ đầu mối sáng đèn rồi đó'], [3.5, 5.5, '', 'Nồi phở đầu ngày vừa sôi kìa'],
+  [5, 7.5, '', 'Chim gọi rồi, vươn vai cái nào'], [5.5, 8, '', 'Ổ bánh mì nóng giòn chờ bạn đó'], [5.5, 9, '', 'Uống miếng nước rồi hẵng chạy'], [6, 9, '', 'Sáng nay bạn cười chưa?'], [6, 9, 'c', 'Trời trong ghê, như mới giặt xong'],
+  [6, 10, 'j', 'Kẹt xe rồi, nghe bài nhạc đi bạn'], [6, 10, 'j', 'Trễ chút cũng được, miễn bình an'], [7, 10, 'w', 'Bớt một tiếng còi, phố hiền thêm chút'], [7, 11, 'e', 'Ly cà phê này uống chậm thôi nha'], [8, 11, '', 'Làm từ từ, từng việc một thôi'],
+  [8, 12, '', 'Hít vô, thở ra, nhẹ hơn chưa?'], [9, 11.5, '', 'Ghế nhựa còn trống, ngồi chơi chút'], [9, 16, '', 'Lục bình trôi hoài mà có vội đâu'], [9, 17, '', 'Bạn giỏi hơn bạn nghĩ nhiều đó'], [10, 15, 'c', 'Nắng gắt lắm, nhớ đội nón nha'], [10, 16, 'c', 'Kiếm bóng mát đứng chút đi bạn'],
+  [11, 13.5, '', 'Nay ăn gì? Cơm tấm sườn bì nha'], [11.5, 14, '', 'Trà đá miễn phí, lòng tốt cũng vậy'], [12, 14, '', 'Gục xuống bàn năm phút cũng được'], [13, 16, '', 'Võng đong đưa, nắng cũng thiu thiu'],
+  [14, 17, '', 'Ly chè mát lạnh không? Tự thưởng đi'], [15, 18, 'f', 'Tụi nhỏ tan trường, ồn mà vui ghê'], [15, 20.5, '', 'Cá viên chiên nóng nè, ăn không?'], [15.5, 18, 'd', 'Diều lên rồi kìa, ngó lên chút đi'],
+  [16, 20, 'j', 'Kẹt cứng, mà ai cũng đang về nhà'], [16, 20, 'j', 'Kẹt xe thôi, đừng kẹt trong lòng'], [16, 20, 'j', 'Đeo khẩu trang vô, khói dữ lắm'], [17, 19, 'f', 'Cởi cái mệt ra, để ngoài cửa nha'], [17, 20, '', 'Ba mẹ ăn cơm chưa? Hỏi thử đi'], [17, 18.5, 'c', 'Mây hồng rồi, chụp một tấm nha'],
+  [18, 23.5, '', 'Cốc cốc, hủ tiếu gõ tới rồi nè'], [18.5, 23, '', 'Tô hủ tiếu khói bay, ấm bụng ghê'], [18, 22, '', 'Gió sông thổi, thả lỏng vai ra đi'], [19, 22, 'e', 'Tối cuối tuần, rủ ai đi dạo không?'], [19, 23.5, '', 'Mấy chuyện nhỏ, thôi bỏ qua nha'],
+  [19, 23, '', 'Cảm ơn bạn đã ráng tới giờ này'], [20, 23, 'd', 'Ngồi vỉa hè ngắm phố, vậy là vui'], [20, 24, '', 'Cất điện thoại chút, nhìn trời đi'], [20, 24, 'c', 'Đêm nay có sao đó, thấy không?'], [21, 24, '', 'Thương người ta, nhớ thương cả mình'], [22, 24, '', 'Tắt đèn đi, giấc mơ đang đợi đó'],
+  [5, 22, 'r', 'Tấp vô mái hiên, đợi chút nha'], [10, 22, 'r', 'Mưa vầy mà có tô mì nóng thì…'], [5, 24, 'r', 'Nghe mưa gõ mái tôn, dễ chịu ghê'], [16, 20, 'r', 'Về trễ chút cũng được, đường trơn lắm'],
+  [18, 22.5, 'p', 'Nhảy theo đi, không ai cười đâu'], [18, 22.5, 'p', 'Phố vui quá, ra đây với mọi người đi'], [18, 22.5, 'p', 'Nghe hát một bài rồi hẵng về nha'],
 ];
-const fits = (when, kind) => !when || { w: sunday < 1, f: !sunday, s: sunday === 1, e: sunday > 0, r: kind === 3 || kind === 4, d: kind < 3, c: !kind, p: festive(kind) }[when];
+const fits = (when, kind) => !when || { w: sunday < 1, f: !sunday, s: sunday === 1, e: sunday > 0, r: kind === 3 || kind === 4, d: kind < 3, c: !kind, p: festive(kind), j: rushing(clock) }[when];
 let smoke = [], finger = null, said = '';
 function say(x, now, kind) {
   const all = SAYINGS.filter(([from, to, when]) => clock >= from && clock < to && fits(when, kind)).map(s => s[3]), other = all.filter(s => s !== said);
