@@ -1,23 +1,23 @@
 # Sự kiện sắp tới
 
-App Android hiện các sự kiện sắp tới trong lịch lên **màn hình khoá**, kèm một thẻ cho **màn hình sau của Xiaomi 17 Pro Max**: đồng hồ, thời tiết, icon app có thông báo và 3 sự kiện gần nhất, trên nền TP. Hồ Chí Minh thay đổi theo giờ và thời tiết.
+App Android hiện các sự kiện sắp tới trong lịch lên **màn hình khoá**, kèm một thẻ cho **màn hình sau của Xiaomi 17 Pro Max**: đồng hồ, thời tiết, icon app có thông báo và 10 sự kiện gần nhất, trên nền TP. Hồ Chí Minh thay đổi theo giờ và thời tiết.
 
 <table>
   <tr>
     <td width="50%" align="center"><img src="docs/dawn.webp" width="100%" alt="Sáng sớm Chủ nhật: tập dưỡng sinh, chạy bộ"><br>Sáng sớm Chủ nhật: tập dưỡng sinh, chạy bộ</td>
-    <td width="50%" align="center"><img src="docs/rush.webp" width="100%" alt="Sáng thứ Hai: giờ đi làm, đi học"><br>Sáng thứ Hai: giờ đi làm, đi học</td>
+    <td width="50%" align="center"><img src="docs/rush.webp" width="100%" alt="Sáng thứ Hai: kẹt xe, vuốt để xem sự kiện"><br>Sáng thứ Hai: kẹt xe, vuốt để xem sự kiện</td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/rain.webp" width="100%" alt="Trưa mưa: áo mưa và ô"><br>Trưa mưa: áo mưa và ô</td>
-    <td width="50%" align="center"><img src="docs/sunset.webp" width="100%" alt="Hoàng hôn: giờ tan tầm"><br>Hoàng hôn: giờ tan tầm</td>
+    <td width="50%" align="center"><img src="docs/rain.webp" width="100%" alt="Trưa mưa: chạm vào thời tiết để xem 4 giờ tới"><br>Trưa mưa: chạm vào thời tiết để xem 4 giờ tới</td>
+    <td width="50%" align="center"><img src="docs/sunset.webp" width="100%" alt="Hoàng hôn: quán xá lên đèn, chạm vào trời để nghe một câu"><br>Hoàng hôn: quán xá lên đèn, chạm vào trời để nghe một câu</td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/weekend.webp" width="100%" alt="Tối Chủ nhật: phố đi bộ"><br>Tối Chủ nhật: phố đi bộ</td>
+    <td width="50%" align="center"><img src="docs/weekend.webp" width="100%" alt="Tối Chủ nhật: phố đi bộ, xe lồng đèn"><br>Tối Chủ nhật: phố đi bộ, xe lồng đèn</td>
     <td width="50%" align="center"><img src="docs/midnight.webp" width="100%" alt="Nửa đêm: phố vắng"><br>Nửa đêm: phố vắng</td>
   </tr>
 </table>
 
-*Ở mỗi cảnh, có một lần chạm vào thẻ sau 1 giây. Ảnh động dựng trên máy tính với sự kiện mẫu; hiệu ứng mưa và mây trôi của Xiaomi không có trong ảnh. Phông chữ trên điện thoại sẽ hơi khác.*
+*Ảnh động dựng trên máy tính với sự kiện và thời tiết mẫu; mây trôi của Xiaomi không có trong ảnh. Phông chữ trên điện thoại sẽ hơi khác.*
 
 ## Có gì
 
@@ -29,12 +29,16 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
 
 **Thẻ màn hình sau**
 
-- Đồng hồ, ngày, nhiệt độ cao/thấp, dự báo 4 giờ tới, 3 sự kiện và tối đa 5 icon app có thông báo.
+- Đồng hồ, ngày, thời tiết hiện tại và tối đa 5 icon app có thông báo. Chạm vào thời tiết thì dự báo 4 giờ tới bung ra, chạm lần nữa thì thu lại.
+- 10 sự kiện xếp thành vòng tròn, mỗi lúc thấy 3. Vuốt nhẹ để qua một sự kiện, vuốt mạnh để đi xa hơn; sau 10 giây vòng tự quay về sự kiện gần nhất. Thẻ là kính trong, lấy màu của mặt sông phía sau.
 - Bitexco, Landmark 81, cầu Ba Son, tháp Vietcombank và IFC One Saigon mang cờ đỏ sao vàng bên sông Sài Gòn. Màu trời, mặt trời và mặt trăng đi theo giờ mọc, lặn thật.
-- Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết: tập dưỡng sinh buổi sáng, quán cà phê ban ngày, che ô khi mưa. Dưới đường, tài xế công nghệ và shipper mang màu Grab, Be, Xanh SM, Shopee cùng taxi Xanh SM chạy qua ngẫu nhiên, thành từng cụm như vừa qua đèn đỏ.
+- Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết, tập dưỡng sinh buổi sáng, che ô khi mưa. Dưới đường, tài xế công nghệ và shipper mang màu Grab, Be, Xanh SM, Shopee cùng taxi Xanh SM chạy qua ngẫu nhiên, thành từng cụm như vừa qua đèn đỏ.
+- Hàng quán thay nhau theo giờ: bánh mì, cà phê, cà phê muối, nước mía và xe hoa ban ngày; cá viên chiên, hủ tiếu gõ, xe lồng đèn và đồ chơi UFO buổi tối.
+- Ngày thường, khoảng 6:45–9:15 và 16:45–19:45, cứ 3 phút lại kẹt xe một đợt: dồn lại, nhích từng đoạn, khói xe bốc lên rồi tan.
+- Mưa rơi nặng nhẹ theo dự báo, có gió giật khi dông. Trời âm u, mưa hay sương mù thì cả thành phố ngả xám lạnh.
 - Số người và xe theo từng giờ, và việc họ đang làm (đi làm, đưa con đi học, đi chợ, tập thể dục, dạo phố), lấy từ [Điều tra sử dụng thời gian Việt Nam 2022](https://microdata.worldbank.org/catalog/5844). Khảo sát không ghi thứ trong tuần: nhịp Chủ nhật là của những người nghỉ hôm được hỏi, thứ 7 là trung bình của hai kiểu ngày.
 - Tối thứ 7 và Chủ nhật trời quang (18:00 đến 22:30) có hoạt động như phố đi bộ Nguyễn Huệ: ban nhạc, nhóm nhảy, bóng bay và đồ chơi phát sáng.
-- Chạm vào thẻ thì một câu nói theo giờ và thời tiết hiện lên trên trời rồi tan như khói; dòng ngày và icon app nhường chỗ trong lúc đó.
+- Chạm vào bầu trời thì một câu nói theo giờ và thời tiết hiện lên rồi tan như khói; dòng ngày và icon app nhường chỗ trong lúc đó.
 
 ## Cài app
 
@@ -73,6 +77,8 @@ python rear/card.py restore ID   # trả lại thẻ gốc
 
 Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ đó rồi thêm lại.
 
+Để xem và thử thẻ trên máy tính trước, chạy `python rear/preview.py` sau khi `build` rồi mở `rear/out/preview.html`: vuốt và chạm bằng chuột, đổi giờ, ngày và thời tiết. `python rear/preview.py check` tự thử các thao tác đó và vẽ mọi giờ của mọi kiểu ngày.
+
 ## Giới hạn
 
 - Mới chạy trên một máy: Xiaomi 17 Pro Max, HyperOS 4. Một bản cập nhật của Xiaomi có thể làm thẻ ngừng hoạt động.
@@ -88,7 +94,8 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 | `app/src/main/java/app/lockevents/Rear.kt` | Cấp dữ liệu cho màn hình sau, chỉ cho app màn hình sau của Xiaomi và adb |
 | `rear/card.py` | Bố cục thẻ, dựng và cài thẻ |
 | `rear/sky.js` | Vẽ bầu trời và thành phố |
-| `rear/life.js` | Vẽ tàu thuyền, người và xe chuyển động, câu nói khi chạm |
+| `rear/life.js` | Vẽ tàu thuyền, người, xe, hàng quán, mưa, và câu nói khi chạm |
+| `rear/preview.py` | Xem và kiểm tra thẻ trên máy tính |
 | `rear/people.py` | Tính bảng số người ra phố theo giờ cho `life.js` |
 
 Repo không chứa file nào của Xiaomi: `card.py` lấy thẻ thời tiết từ chính điện thoại của bạn. Dự án không liên quan tới Xiaomi hay các hãng tàu, hãng xe được vẽ trong nền.
