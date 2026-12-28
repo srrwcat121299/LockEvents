@@ -11,8 +11,8 @@ const K=[[0,'#070B1F','#0D1534','#16224A','#24335F','#121B3A','#080D20'],[4.6,'#
 [19.6,'#0A1030','#151E48','#26305F','#40426F','#171D3F','#0A0E24'],[24,'#070B1F','#0D1534','#16224A','#24335F','#121B3A','#080D20']];
 function pal(t){let i=0;while(K[i+1][0]<t)i++;const a=K[i],b=K[i+1],k=(t-a[0])/(b[0]-a[0]);return[1,2,3,4,5,6].map(j=>mix(hex(a[j]),hex(b[j]),k))}
 const day=t=>Math.max(0,Math.min(1,Math.min((t-5.2)/1.8,(18.7-t)/1.8)));
-function sky(t,w){let p=pal(t),d=day(t);const f=(col,k,dark)=>p=p.map(c=>mix(c,mix(hex(dark),hex(col),d),k));
- if(w=='cloud')f('#8FA3BC',.34,'#1A2138');if(w=='rain')f('#5E7692',.62,'#101828');if(w=='storm')f('#39405F',.78,'#0E0F22');if(w=='over')f('#7F8FA3',.55,'#161B28');if(w=='fog')f('#8C9AA8',.7,'#333B4B');return p}
+function sky(t,w){let p=pal(t),d=day(t);const f=(col,k,dark,land=col)=>p=p.map((c,i)=>mix(c,mix(hex(dark),hex(i<4?col:land),d),k));
+ if(w=='cloud')f('#8FA3BC',.34,'#1A2138');if(w=='rain')f('#5E6C7C',.84,'#12171F','#36424F');if(w=='storm')f('#404A5A',.9,'#0D1017','#1F2733');if(w=='over')f('#8493A3',.8,'#191E27','#4A5969');if(w=='fog')f('#939DA6',.78,'#333A44','#6D7985');return p}
 function puff(x,cx,cy,s,c,a,r){for(let i=0;i<26;i++){const px=cx+(r()-.5)*s*2.4,py=cy+(r()-.35)*s*.5*(1-Math.abs(px-cx)/s/1.6),q=s*(.22+r()*.34);const g=x.createRadialGradient(px,py,0,px,py,q);g.addColorStop(0,css(c,a));g.addColorStop(1,css(c,0));x.fillStyle=g;x.fillRect(px-q,py-q,q*2,q*2)}}
 // Ho Chi Minh City over the river. Heights are to scale, .512 px a metre; the towers stand between the hour columns.
 function saigon(x,yb,p,far,night){const L=mix(p[4],p[5],.45),lit=mix(p[4],p[3],.42),dk=mix(p[4],p[5],.72);
@@ -69,7 +69,7 @@ function drawCity(x,t,w){const p=sky(t,w),d=day(t),night=1-d,yb=302,r=rng(7),sk=
  for(let i=0;i<60;i++){x.fillStyle=`rgba(255,255,255,${.03+.05*d})`;x.fillRect(r()*W,yb+6+r()*280,20+r()*70,1.4)}
  quay(x,p,night,w);if(w=='fog'){x.globalCompositeOperation='source-atop';haze(x,p,d)}}
 /** The near bank, where life.js lets people walk. */
-function quay(x,p,night,w){const wet=w=='rain'||w=='storm',stone=mix(mix([176,164,156],p[4],.45),[17,20,42],.66*night),dark=mix(stone,[0,0,0],.32),q=rng(44);
+function quay(x,p,night,w){const wet=w=='rain'||w=='storm',stone=mix(mix(w=='clear'||w=='cloud'?[206,160,122]:[142,150,158],p[4],.3),[17,20,42],.66*night),dark=mix(stone,[0,0,0],.32),q=rng(44);
  let g=x.createLinearGradient(0,534,0,582);g.addColorStop(0,css(mix(stone,p[3],.16)));g.addColorStop(1,css(stone));x.fillStyle=g;x.fillRect(0,534,W,48);x.fillStyle=css(dark);x.fillRect(0,530,W,5);
  x.strokeStyle=css(dark,.45);x.lineWidth=1;for(let i=-6;i<34;i++){x.beginPath();x.moveTo(i*32+10,536);x.lineTo(i*32-8,580);x.stroke()}x.beginPath();x.moveTo(0,556);x.lineTo(W,556);x.stroke();
  x.fillStyle=css(mix(stone,[255,255,255],.22*(1-night)+.06));x.fillRect(0,580,W,2.5);x.fillStyle=css(mix(dark,[20,22,34],.5));x.fillRect(0,582.5,W,H);
@@ -79,9 +79,14 @@ function quay(x,p,night,w){const wet=w=='rain'||w=='storm',stone=mix(mix([176,16
  if(wet)for(let i=0;i<26;i++){const px=q()*W,py=545+q()*46,l=24+q()*60;x.fillStyle=css(mix(p[2],[255,226,170],.4*night),.2);x.beginPath();x.ellipse(px,py,l/2,1.8+q()*2,0,0,7);x.fill()}}
 function sprite(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return c}
 const glow=(c,a,b)=>sprite(300,300,x=>{const g=x.createRadialGradient(150,150,0,150,150,150);g.addColorStop(0,css(hex(c),a));g.addColorStop(.3,css(hex(c),b));g.addColorStop(1,css(hex(c),0));x.fillStyle=g;x.fillRect(0,0,300,300)});
+/** Stronger colours: the paler a pixel, the more it gains, so that the flag and the sunset do not glare.
+ *  Under a grey sky everything stays a cold grey. */
+function vivid(c,w){const x=c.getContext('2d'),m=x.getImageData(0,0,W,H),d=m.data,gain={clear:1.25,cloud:1}[w];if(!gain)return c;
+ for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],top=Math.max(r,g,b);if(!top)continue;const f=1+gain*Math.min(r,g,b)/top,l=.3*r+.59*g+.11*b;d[i]=l+(r-l)*f;d[i+1]=l+(g-l)*f;d[i+2]=l+(b-l)*f}
+ x.putImageData(m,0,0);return c}
 const out=[],save=(name,c)=>out.push(name+' '+c.toDataURL('image/webp',.86).split(',')[1]);
 // TIMES and KINDS come from card.py, which picks the picture by the same lists
-KINDS.forEach((w,k)=>TIMES.forEach((t,i)=>{save(`sky_${k}_${i}`,layer(x=>drawSky(x,t,w)));save(`city_${k}_${i}`,layer(x=>drawCity(x,t,w)))}));
+KINDS.forEach((w,k)=>TIMES.forEach((t,i)=>{save(`sky_${k}_${i}`,vivid(layer(x=>drawSky(x,t,w)),w));save(`city_${k}_${i}`,vivid(layer(x=>drawCity(x,t,w)),w))}));
 save('sun_low',glow('#FFB45E',.75,.28));save('sun_high',glow('#FFF3CF',.75,.28));
 save('sun',sprite(84,84,x=>{x.fillStyle='#FFE0A8';x.beginPath();x.arc(42,42,41,0,7);x.fill()}));
 save('moon',sprite(300,300,x=>{const m=sprite(300,300,y=>{y.fillStyle='#F2F5FF';y.beginPath();y.arc(150,150,34,0,7);y.fill();y.globalCompositeOperation='destination-out';y.beginPath();y.arc(166,138,30,0,7);y.fill()});x.drawImage(glow('#DDE6FF',.38,.12),0,0);x.drawImage(m,0,0)}));
