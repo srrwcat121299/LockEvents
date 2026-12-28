@@ -570,6 +570,21 @@ function birds(t) {
   const p = (t / 52) % 1; if (p > .6) return;
   for (let i = 0; i < 6; i++) { const x = -40 + p / .6 * (W + 80) - Math.abs(i - 2) * 15 - i * 4, y = 150 - p * 60 + (i - 2) * 9 + Math.sin(t + i) * 3, f = Math.sin(t * 7 + i * 1.3) * 3.4; ctx.strokeStyle = 'rgba(38,40,66,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 6, y - f); ctx.quadraticCurveTo(x - 2, y - 1.5, x, y); ctx.quadraticCurveTo(x + 2, y - 1.5, x + 6, y - f); ctx.stroke() }
 }
+/** How hard it rains, by Xiaomi's weather types: from light rain to a downpour. */
+const POUR = { 4: 1, 5: 1, 6: .85, 7: .9, 8: .6, 9: .8, 10: .55, 11: .3, 12: .3, 22: .9, 25: .3 };
+/** Three curtains of rain, the far ones finer, slower and paler; the wind of a storm comes in gusts. */
+function rain(t, hard, storm) {
+  const wind = storm ? .3 + .12 * Math.sin(t * .7) + .06 * Math.sin(t * 1.9) : .05 + .02 * Math.sin(t * .4);
+  const veil = ctx.createLinearGradient(0, 170, 0, 330); veil.addColorStop(0, 'rgba(190,204,220,0)'); veil.addColorStop(1, 'rgba(190,204,220,' + .22 * hard * (.4 + .6 * light) + ')'); ctx.fillStyle = veil; ctx.fillRect(0, 170, W, 160);
+  for (const [n, long, speed, width, alpha, salt] of [[190, 13, 520, .8, .24, 0], [130, 26, 860, 1.2, .34, 400], [60, 48, 1300, 1.8, .4, 800]]) {
+    ctx.strokeStyle = 'rgba(214,226,242,' + alpha * (.65 + .35 * light) + ')'; ctx.lineWidth = width; ctx.beginPath();
+    for (let i = 0, tall = H + long, l = long * (.6 + .5 * hard); i < n * hard; i++) {
+      const c = t * speed * (.85 + .3 * hash(i + salt)) / tall + hash(i * 3 + salt), k = Math.floor(c), y = (c - k) * tall, x = hash(i * 17 + k % 1e4 * 7.3 + salt) * (W + 260) - 20 - y * wind;
+      ctx.moveTo(x, y); ctx.lineTo(x + l * wind, y - l);
+    }
+    ctx.stroke();
+  }
+}
 function splashes(t, n) {
   ctx.lineWidth = 1;
   for (let i = 0; i < n; i++) { const c = t * 1.7 + hash(i) * 9, k = Math.floor(c), p = c - k, x = hash(i * 31 + k * 7.3) * W, street = i % 3, y = street ? 548 + hash(i * 17 + k * 3.1) * 44 : 312 + hash(i * 13 + k * 5.7) * 200; ctx.strokeStyle = 'rgba(225,236,250,' + (.5 * (1 - p)).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(x, y, 1 + p * 9, .5 + p * 2.8, 0, 0, TAU); ctx.stroke() }
@@ -635,11 +650,12 @@ function frame(ms) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   river(t, kind); boats(t, turn, kind);
   if (kind < 3 && turn > 5.4 && turn < 18.2) birds(t);
-  if (kind === 3 || kind === 4) splashes(t, kind === 4 ? 54 : 34);
+  const wet = kind === 3 || kind === 4, hard = POUR[host('sky_type', -1)] || (kind === 4 ? .9 : .6); if (wet) splashes(t, Math.round(12 + 60 * hard));
   const party = festive(kind); if (party) walk(seconds, kind); // behind the backs of the audience
   for (const [x, draw] of settled(kind)) at(x, party ? WALK + 4 : WALK, .94, 1, () => draw(t));
   if (!party) walk(seconds, kind);
   drive(seconds, kind);
+  if (wet) rain(t, hard, kind === 4);
   rise(seconds);
 }
 function loop() { frame(Date.now()); requestAnimationFrame(loop) }

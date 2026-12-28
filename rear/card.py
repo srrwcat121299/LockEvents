@@ -203,7 +203,7 @@ def life():
     script = (HERE / "life.js").read_text("utf8")
     assert "]]>" not in script
     return ('  <JsCanvas name="rear_life" x="0" y="0" w="#view_width" h="#view_height" frameRate="30" aodRefresh="minute" '
-            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_now", "sky_weekday"))
+            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_type", "sky_now", "sky_weekday"))
             + f"    <Script><![CDATA[\n{script}]]></Script>\n  </JsCanvas>\n")
 
 
@@ -298,6 +298,12 @@ def patch(xml):
                      ('name="folme_state_0" alpha="(255 * 0.3)"', 'name="folme_state_0" alpha="(255 * 0.55)"')):
         xml = replace(xml, old, new)
 
+    # life.js draws the rain: Xiaomi's leaves out the thunderstorm and would fall twice elsewhere. Its snow stays.
+    start = xml.index('<Var name="temp_element_pag_index_XAgiWFKo"')
+    end = xml.index("\n", start)
+    assert xml.count(",101,", start, end) == 3
+    xml = xml[:start] + xml[start:end].replace(",101,", ",(- 1),") + xml[end:]
+
     # Xiaomi's bug: see of_today. By day it took tomorrow's sunrise for today's and showed the night, and moons by the hours.
     start, end = xml.index('<Function name="computeCurrentStepId">'), xml.index('<Function name="reqApi">')
     suns_of_today = lambda part: re.sub(r"#(?:sunrise|sunset)\b", lambda m: of_today(m[0]), part)
@@ -340,8 +346,8 @@ def build():
     draw_city()
     with zipfile.ZipFile(SOURCE) as source, zipfile.ZipFile(CARD, "w", zipfile.ZIP_DEFLATED) as card:
         for item in source.infolist():
-            if item.filename.startswith(("assets/light/", "assets/star/")):
-                continue  # parts of the plain sky
+            if item.filename.startswith(("assets/light/", "assets/star/", "assets/elements/101.")):
+                continue  # parts of the plain sky, and the rain
             data = source.read(item)
             if item.filename == "manifest.xml":
                 data = patch(data.decode().replace("\r\n", "\n")).encode()
