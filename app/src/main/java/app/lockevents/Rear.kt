@@ -17,7 +17,7 @@ private val APPS_URI: Uri = Uri.parse("content://app.lockevents.rear/apps")
 private val READERS = setOf("com.xiaomi.subscreencenter", "com.android.shell")
 
 /** The card has room for this many events: ROWS in rear/card.py. */
-private const val ROWS = 3
+private const val ROWS = 10
 
 /** Feeds the rear screen card that rear/card.py builds. The card asks again every minute while it is lit. */
 class RearProvider : ContentProvider() {

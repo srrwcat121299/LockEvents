@@ -84,12 +84,16 @@ const glow=(c,a,b)=>sprite(300,300,x=>{const g=x.createRadialGradient(150,150,0,
 function vivid(c,w){const x=c.getContext('2d'),m=x.getImageData(0,0,W,H),d=m.data,gain={clear:1.25,cloud:1}[w];if(!gain)return c;
  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],top=Math.max(r,g,b);if(!top)continue;const f=1+gain*Math.min(r,g,b)/top,l=.3*r+.59*g+.11*b;d[i]=l+(r-l)*f;d[i+1]=l+(g-l)*f;d[i+2]=l+(b-l)*f}
  x.putImageData(m,0,0);return c}
-const out=[],save=(name,c)=>out.push(name+' '+c.toDataURL('image/webp',.86).split(',')[1]);
+function water(c){const d=c.getContext('2d').getImageData(330,310,600,180).data,s=[0,0,0];for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)s[k]+=d[i+k]*4/d.length;
+ const m=(s[0]+s[1]+s[2])/3;return mix(s.map(v=>Math.max(0,Math.min(255,m+(v-m)*1.5))),[255,255,255],.45).map(Math.round)}
+const river=[],out=[],save=(name,c)=>out.push(name+' '+c.toDataURL('image/webp',.86).split(',')[1]);
 // TIMES and KINDS come from card.py, which picks the picture by the same lists
-KINDS.forEach((w,k)=>TIMES.forEach((t,i)=>{save(`sky_${k}_${i}`,vivid(layer(x=>drawSky(x,t,w)),w));save(`city_${k}_${i}`,vivid(layer(x=>drawCity(x,t,w)),w))}));
+KINDS.forEach((w,k)=>TIMES.forEach((t,i)=>{save(`sky_${k}_${i}`,vivid(layer(x=>drawSky(x,t,w)),w));const c=vivid(layer(x=>drawCity(x,t,w)),w);river.push(water(c));save(`city_${k}_${i}`,c)}));
 save('sun_low',glow('#FFB45E',.75,.28));save('sun_high',glow('#FFF3CF',.75,.28));
 save('sun',sprite(84,84,x=>{x.fillStyle='#FFE0A8';x.beginPath();x.arc(42,42,41,0,7);x.fill()}));
 save('moon',sprite(300,300,x=>{const m=sprite(300,300,y=>{y.fillStyle='#F2F5FF';y.beginPath();y.arc(150,150,34,0,7);y.fill();y.globalCompositeOperation='destination-out';y.beginPath();y.arc(166,138,30,0,7);y.fill()});x.drawImage(glow('#DDE6FF',.38,.12),0,0);x.drawImage(m,0,0)}));
 save('glint',sprite(160,290,x=>{const r=rng(5);for(let i=0;i<34;i++){const w=(10+i*2.1)*(.5+r());x.fillStyle=`rgba(255,240,210,${.36-i*.009})`;x.fillRect(80-w/2+(r()-.5)*14,4+i*8,w,2.4)}}));
 save('bolt',sprite(300,220,x=>{const g=x.createRadialGradient(150,70,0,150,70,150);g.addColorStop(0,'rgba(190,200,255,.5)');g.addColorStop(1,'rgba(190,200,255,0)');x.fillStyle=g;x.fillRect(0,0,300,220);x.shadowColor='#BFD0FF';x.shadowBlur=20;x.strokeStyle='#F1F4FF';x.lineWidth=3.2;x.beginPath();x.moveTo(102,0);[[116,14],[107,24],[128,38],[122,47],[150,65]].forEach(a=>x.lineTo(...a));x.stroke()}));
+// the light of the river behind the events, for their glass: red, green and blue of each picture
+out.push('river '+btoa(String.fromCharCode(...river.flat())));
 document.body.textContent=out.join('\n');

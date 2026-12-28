@@ -22,7 +22,8 @@ AI_CARDS = "/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI
 TMP = "/data/local/tmp/rear-card.zip"
 
 LEFT, RIGHT = 328, 944  # the camera is left of 296, on a screen of 976 x 596
-ROWS, ROW_TOP, ROW_HEIGHT, ROW_GAP = 3, 270, 68, 6  # as many rows as Rear.kt sends; open water and the quay are below
+ROWS = 10  # as many events as Rear.kt sends
+CENTRE, STEP, CARD_HEIGHT = 384, 82, 84  # of the wheel of events; open water and the quay are below
 HAS_WEATHER = "((#daily_info_count } 0) ** (#hourly_info_count } 0))"  # in MAML } is >, { is <, ** is and
 
 
@@ -38,30 +39,73 @@ def text(x, y, size, exp, more="", font="mipro-demibold"):
             f'textExp="{exp}" fontFamily="{font}" color="#ffffff" enableClip="false" {more}/>\n')
 
 
+def spring(ms, soft=75, speed="0"):
+    """What is left of a movement of 1 after [ms]: it sets off gently and lands gently, as a spring does. With the [speed] of
+    the finger, in units a millisecond, comes the way that it still carries on. All is over after 12 times [soft]."""
+    over = f"(12 * {soft})"
+    left = f"pow(2.71828,(- (max(0,{ms}) / {soft})))"
+    return (f"ifelse(({ms} }} {over}),0,((1 + (max(0,{ms}) / {soft})) * {left}))",
+            f"ifelse(({ms} }} {over}),0,(({speed} * max(0,{ms})) * {left}))")
+
+
+def glass(w, h, radius, fill, edge, weight, more=""):
+    """Glass that takes the colour of the river behind it, see river(). [fill] and [edge] are how much of it there is from the
+    top to the bottom, 0 to 255: the light comes from above, so the edge shines there and gets lost further down.
+    A broad faint edge under a thin one makes it soft."""
+    def shader(tag, color, parts):
+        stops = "".join(f'<GradientStop color="argb({a},#rear_{color}_r,#rear_{color}_g,#rear_{color}_b)" position="{at}"/>' for at, a in parts)
+        return f'<{tag}Shaders><LinearGradient x="0" y="0" x1="0" y1="{h}" tile="clamp">{stops}</LinearGradient></{tag}Shaders>'
+    return (f'<Rectangle x="0" y="0" w="{w}" h="{h}" cornerRadiusExp="{radius}" weight="{px(weight)}" strokeAlign="center" {more}>'
+            + shader("Fill", "glass", zip((0, 1), fill)) + shader("Stroke", "edge", zip((0, .55, 1), edge)) + "</Rectangle>\n")
+
+
+def button(name, x, y, w, h, more="", **actions):
+    triggers = "".join(f'<Trigger action="{a}">{commands}</Trigger>' for a, commands in actions.items())
+    return (f'<Button name="{name}" x="{px(x)}" y="{px(y)}" w="{px(w)}" h="{px(h)}" {more}><Triggers>{triggers}</Triggers></Button>\n')
+
+
+def let(name, exp, more=""):
+    return f'<VariableCommand name="{name}" expression="{exp}" type="number" {more}/>'
+
+
 def weather():
+    """The weather of now. A touch brings the next four hours out of it, and another one puts them back."""
     out = text(RIGHT, 60, 32, "(((#temperature + '°') + ' ') + @daily_description[0])",
                f'name="rear_weather" align="right" w="{px(310)}" ellipsis="true"')
     out += text(RIGHT, 102, 30, "(((@daily_tmp_high[0] + '°/') + @daily_tmp_low[0]) + '°')", 'align="right" alpha="210"')
+    out += '<Group visibility="(#rear_fan } 0.001)">\n'
     for i, x in enumerate((378, 550, 722, 894)):  # each about 100 wide, so the outer ones end where the event cards do
+        # One after the other, the one at the right first, each growing out of the weather of now.
+        part = f"max(0,min(1,((#rear_fan * 1.45) - {0.15 * (3 - i):g})))"
+        out += (f'<Group x="(({(894 - x) * .4:g} * (1 - {part})) * #rk)" y="(((- 46) * (1 - {part})) * #rk)" w="{px(976)}" h="{px(300)}" pivotX="{px(x)}" '
+                f'pivotY="{px(210)}" scaleX="(0.7 + (0.3 * {part}))" scaleY="(0.7 + (0.3 * {part}))" alpha="(255 * {part})">\n')
         out += text(x, 203, 26, f"@show_hourly_date_time_{i + 1}_mvyBYpJN", 'align="center" alpha="210"')
         out += (f'<Image srcExp="((\'assets/weather/\' + @show_hourly_weather_type_{i + 1}_mvyBYpJN) + \'.png\')" '
                 f'x="{px(x - 30)}" y="{px(212)}" w="{px(44)}" h="{px(44)}" align="center"/>\n')
-        out += text(x, 245, 30, f"@show_hourly_temperature_{i + 1}_mvyBYpJN")
+        out += text(x, 245, 30, f"@show_hourly_temperature_{i + 1}_mvyBYpJN") + "</Group>\n"
+    out += "</Group>\n"
+    turn = let("rear_fan_from", "#rear_fan") + let("rear_open", "(1 - #rear_open)") + let("rear_open_at", "#time_sys")
+    out += button("rear_now", 620, 0, 332, 116, up=turn)
+    out += button("rear_hours", LEFT, 160, RIGHT - LEFT, 98, 'visibility="#rear_open"', up=turn)
     return f'    <Layer frameRate="-1">\n<Group visibility="{HAS_WEATHER}">\n{out}</Group>\n    </Layer>\n'
 
 
-# After a touch, unless it became a swipe, the row of the date is hidden while the sentence of life.js stands there.
-SINCE_TOUCH = "((#time_sys - #touch_begin_time) / 1000)"
-SWIPED = " + ".join(f"((#touch_{a} - #touch_begin_{a}) * (#touch_{a} - #touch_begin_{a}))" for a in "xy")
-BESIDE_SMOKE = (f"ifelse((({SWIPED}) }} ((576 * #rk) * #rk)),255,(255 * max(0,min(1,max("
+# After a touch of the sky, unless it became a swipe, the row of the date is hidden while the sentence of life.js stands there.
+SINCE_TOUCH = "((#time_sys - #rear_said) / 1000)"
+SWIPED = "(" + " + ".join(f"((#touch_{a} - #touch_begin_{a}) * (#touch_{a} - #touch_begin_{a}))" for a in "xy") + ")"
+BESIDE_SMOKE = (f"ifelse(((#touch_begin_time == #rear_said) ** ({SWIPED} }} ((576 * #rk) * #rk))),255,(255 * max(0,min(1,max("
                 f"(#rear_quiet - ({SINCE_TOUCH} / 0.3)),(({SINCE_TOUCH} - 5) / 0.6))))))")
+# Not on the weather, the hours when they are out or the events: as in life.js.
+SKY_TOUCHED = ("(! (((#touch_begin_x } (630 * #rk)) ** (#touch_begin_y { (122 * #rk))) || ((#touch_begin_x } (316 * #rk)) ** "
+               "(((#touch_begin_y } (262 * #rk)) ** (#touch_begin_y { (506 * #rk))) || "
+               "((#rear_open ** (#touch_begin_y } (156 * #rk))) ** (#touch_begin_y { (260 * #rk)))))))")
 
 
 # The events lie on clear glass, so that the river shows through: their words need a shadow to stand out.
 SHADOW = 'shadowRadius="5" shadowDx="0" shadowDy="1" shadowColor="#D9080C2C"'
 
 
-def clock_apps_events():
+def clock_apps():
     out = text(LEFT, 104, 98, "formatDate(ifelse(#time_format,'HH:mm','h:mm'),#time_sys)", font="mipro-medium")
     out += f'<Group alpha="{BESIDE_SMOKE}">\n'
     out += text(LEFT, 148, 29, "formatDate('EEEE, dd/MM',#time_sys)")
@@ -73,39 +117,113 @@ def clock_apps_events():
                 f'h="{px(38)}" visibility="(#rear_app_count }} {i})"/>\n')
     out += "</Group>\n"
 
+    return out
+
+
+def events():
+    """A wheel that shows three: the event in the middle is large and clear, the ones above and below it are smaller and paler,
+    and all end on one line at the right. A swipe turns it as far as its strength carries, by one event at least, and a touch brings another event to the middle. After ten seconds it goes back to the next event."""
+    out = ""
     for i in range(ROWS):
-        top = ROW_TOP + i * (ROW_HEIGHT + ROW_GAP)
-        mid = top + ROW_HEIGHT / 2
+        away = f"abs(#rear_away_{i})"
+        # As in the list of app cards of the rear screen: a card sinks into the depth, slowly at first, and pales on the way.
+        size = f"(0.35 + (0.65 * pow(2.71828,(- (0.46 * #rear_deep_{i})))))"
+        end = f"max(0,min(1,(3 - (2 * {away}))))"
+        fade = f"((255 * max(0,(1 - (0.56 * #rear_deep_{i})))) * (({end} * {end}) * (3 - (2 * {end}))))"
         # A message ("no events", "no permission") has no date: its text starts at the left.
-        title_x = f"(ifelse(strIsEmpty(@rear_day[{i}]),{LEFT + 24},454) * #rk)"
-        out += f'<Group visibility="(#rear_event_count }} {i})">\n'
-        out += (f'<Rectangle x="{px(LEFT)}" y="{px(top)}" w="{px(RIGHT - LEFT)}" h="{px(ROW_HEIGHT)}" '
-                f'cornerRadiusExp="{px(24)}" fillColor="#12FFFFFF" strokeColor="#42FFFFFF" weight="{px(1.5)}" strokeAlign="center"/>\n')
-        out += text(381, mid - 10, 18, f"@rear_day[{i}]", f'align="center" alpha="215" {SHADOW}')
-        out += text(381, mid + 20, 29, f"@rear_date[{i}]", f'align="center" {SHADOW}')
-        out += (f'<Rectangle x="{px(426)}" y="{px(mid - 7)}" w="{px(14)}" h="{px(14)}" cornerRadiusExp="{px(7)}" '
+        title_x = f"(ifelse(strIsEmpty(@rear_day[{i}]),24,132) * #rk)"
+        w, mid = RIGHT - LEFT, CARD_HEIGHT / 2
+        out += (f'<Group x="{px(LEFT)}" y="((({CENTRE - mid:g} + (165 * sin((0.52 * #rear_away_{i})))) * #rk))" w="{px(w)}" h="{px(CARD_HEIGHT)}" '
+                f'pivotX="{px(w)}" pivotY="{px(mid)}" scaleX="{size}" scaleY="{size}" alpha="{fade}" '
+                f'visibility="((#rear_event_count }} {i}) ** ({away} {{ 1.5))">\n')
+        out += glass(px(w), px(CARD_HEIGHT), px(27), (41, 13), (30, 6, 11), 4)
+        out += glass(px(w), px(CARD_HEIGHT), px(27), (87, 36), (64, 16, 28), 1, f'alpha="(255 * max(0,(1 - #rear_deep_{i})))"')
+        out += text(56, mid - 11, 19, f"@rear_day[{i}]", f'align="center" alpha="225" {SHADOW}')
+        out += text(56, mid + 23, 32, f"@rear_date[{i}]", f'align="center" {SHADOW}')
+        out += (f'<Rectangle x="{px(102)}" y="{px(mid - 8)}" w="{px(16)}" h="{px(16)}" cornerRadiusExp="{px(8)}" '
                 f'fillColor="@rear_color_{i}" visibility="(! strIsEmpty(@rear_day[{i}]))"/>\n')
-        out += text(RIGHT - 22, mid + 9, 25, f"@rear_when[{i}]", f'name="rear_when_{i}" align="right" alpha="225" {SHADOW}')
-        out += text(title_x, mid + 11, 31, f"@rear_title[{i}]",
-                    f'{SHADOW} ellipsis="true" w="((({RIGHT - 42} * #rk) - {title_x}) - #rear_when_{i}.text_width)"')
+        out += text(f"(({w} - (22 / {size})) * #rk)", mid + 10, 26, f"@rear_when[{i}]", f'name="rear_when_{i}" align="right" alpha="230" {SHADOW}')
+        out += text(title_x, mid + 12, 34, f"@rear_title[{i}]",
+                    f'{SHADOW} ellipsis="true" w="((({w - 50} * #rk) - {title_x}) - #rear_when_{i}.text_width)"')
         out += "</Group>\n"
-    return f'  <Group>\n  <Layer frameRate="-1">\n{out}  </Layer>\n  </Group>\n'
+    # A finger stops a wheel that still has far to go; quick swipes one after the other add up.
+    # While the finger is on the wheel, Xiaomi's launcher may not take the swipe for one between its cards.
+    down = let("rear_speed", "0") + let("rear_last", "#rear_pos") + let("rear_last_at", "#time_sys") + let(
+        "rear_page", "round(ifelse(((#time_sys - #rear_let_go) { 10000),max((#rear_pos - 1),min((#rear_pos + 1),#rear_target)),#rear_pos))") + let("rear_base", "#rear_pos") + let("rear_grab", "1") + let("intercept_sys_touch", "1")
+    row = f"((#touch_y / #rk) - {CENTRE})"
+    tapped = f"(#rear_page + ifelse(({row} {{ (- 46)),(- 1),ifelse(({row} }} 46),1,0)))"
+    way = "((#rear_start - #rear_base) + (#rear_speed * 220))"
+    thrown = f"(#rear_page + ifelse((abs({way}) {{ 0.2),0,ifelse((abs({way}) {{ 1),ifelse(({way} }} 0),1,(- 1)),round({way}))))"
+    aim = f"ifelse(({SWIPED} {{ ((256 * #rk) * #rk)),{tapped},{thrown})"
+    up = (let("rear_start", "#rear_pos") + let("rear_target", f"ifelse((#rear_event_count }} 2),{aim},max(0,min((#rear_event_count - 1),{aim})))")
+          + let("rear_soft", calm("(#rear_target - #rear_start)"))
+          # No faster than it can stop at the target.
+          + let("rear_speed", f"max((- {FASTEST}),min({FASTEST},#rear_speed))")
+          + let("rear_let_go", "#time_sys") + let("rear_grab", "0") + let("intercept_sys_touch", "0"))
+    return out + button("rear_wheel", 316, 262, 640, 244, down=down, up=up, cancel=up)
 
 
+def clock_apps_events():
+    return f'  <Group>\n  <Layer frameRate="-1">\n{clock_apps()}{events()}  </Layer>\n  </Group>\n'
+
+
+def calm(way):
+    """The softness of the spring for so many events, in ms: a long way takes longer. Xiaomi's list takes 64."""
+    return f"(180 + (40 * min(6,abs({way}))))"
+
+
+CALMEST = 420
+FASTEST = "(abs((#rear_target - #rear_start)) / #rear_soft)"
+LANDING = spring("(#time_sys - #rear_let_go)", "#rear_soft", "#rear_speed")
+STEP_MS = "(#time_sys - #rear_last_at)"
+# 200 is more than the screen shows, on purpose: for 120 the engine waits 8 whole ms, sees 7 now and then and leaves a picture out.
+RATE = "(60 + (140 * #rear_moving))"
+# So many events up. The wheel is heavier than the finger: a card that stays under a quick one is gone before it is let go,
+# however calm the landing.
+PULLED = "((#touch_begin_y - #touch_y) / (250 * #rk))"
 VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n' + "".join(
     f'  <Var name="rear_{name}" size="{size}" type="string[]" const="true"/>\n'
     for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, app=5).items()
 ) + "".join(
     f'  <Var name="rear_{name}_count" type="number" expression="0" const="true"/>\n' for name in ("event", "app")
-) + """  <Var name="rear_touch" type="number" expression="0" const="true"/>
-  <Var name="rear_quiet" type="number" expression="1" const="true"/>
-  <Var name="rear_watch_touch" expression="#touch_begin_time" threshold="1">
+) + "".join(  # what the finger has done, for the expressions below
+    f'  <Var name="{name}" type="number" expression="{value}" const="true"/>\n' for name, value in dict(
+        rear_said=0, rear_quiet=1, rear_open=0, rear_open_at=0, rear_grab=0, rear_base=0, rear_page=0, rear_start=0, rear_target=0, rear_let_go=0, rear_fan_from=0, rear_speed=0, rear_soft=180, rear_last=0, rear_last_at=0, intercept_sys_touch=0).items()
+) + f"""  <Var name="rear_watch_touch" expression="#touch_begin_time" threshold="1">
     <Trigger>
-      <VariableCommand name="rear_quiet" expression="ifelse(((#touch_begin_time - #rear_touch) { 5600),0,1)" type="number"/>
-      <VariableCommand name="rear_touch" expression="#touch_begin_time" type="number"/>
+      {let("rear_quiet", f"ifelse({SKY_TOUCHED},ifelse(((#touch_begin_time - #rear_said) {{ 5600),0,1),#rear_quiet)")}
+      {let("rear_said", f"ifelse({SKY_TOUCHED},#touch_begin_time,#rear_said)")}
     </Trigger>
   </Var>
-""" + "".join(f'  <Var name="rear_color_{i}" type="string" expression="@rear_color[{i}]"/>\n' for i in range(ROWS))
+""" + "".join(f'  <Var name="rear_{name}" type="number" expression="{exp}"/>\n' for name, exp in dict(
+    fan=f"(#rear_open + ((#rear_fan_from - #rear_open) * {spring('(#time_sys - #rear_open_at)', 85)[0]}))",
+    # Three events or more go round and round; two have a first and a last one.
+    home="ifelse((#rear_event_count } 2),(floor(((#rear_target / #rear_event_count) + 0.5)) * #rear_event_count),0)",
+    pulled=f"(#rear_base + {PULLED})",
+    pos="ifelse(#rear_grab,ifelse((#rear_event_count } 2),#rear_pulled,max((- 0.35),min((#rear_event_count - 0.65),#rear_pulled))),"
+        f"((#rear_home + ((#rear_target - #rear_home) * {spring('((#time_sys - #rear_let_go) - 10000)', calm('(#rear_target - #rear_home)'))[0]})) + "
+        f"(((#rear_start - #rear_target) * {LANDING[0]}) + {LANDING[1]})))",
+    # The rear screen shows 120 pictures a second, Xiaomi's card draws 60: enough but for these movements.
+    moving=f"(((#rear_grab == 1) || ((#time_sys - #rear_open_at) {{ 1100)) || (((#time_sys - #rear_let_go) {{ (12 * #rear_soft)) || "
+           f"(((#time_sys - #rear_let_go) }} 9900) ** ((#time_sys - #rear_let_go) {{ {10000 + 12 * CALMEST}))))",
+).items()) + f"""  <Var name="rear_finger" expression="(#rear_grab * #time_sys)" threshold="1">
+    <Trigger>
+      {"".join(let(name, exp, 'condition="(#rear_grab == 1)"') for name, exp in dict(
+          rear_speed=f"((#rear_speed * (1 - min(1,({STEP_MS} / 40)))) + ((#rear_pulled - #rear_last) / max(40,{STEP_MS})))",
+          rear_last="#rear_pulled", rear_last_at="#time_sys").items())}
+    </Trigger>
+  </Var>
+  <Var name="rear_rate" expression="#rear_moving" threshold="1">
+    <Trigger>
+      <FrameRateCommand rate="{RATE}" condition="((! eqs(@aod_desk_state,'1')) ** (! #is_pause))"/>
+    </Trigger>
+  </Var>
+""" + "".join(
+    f'  <Var name="rear_ahead_{i}" type="number" expression="(({i} - #rear_pos) + (#rear_event_count / 2))"/>\n'
+    f'  <Var name="rear_away_{i}" type="number" expression="ifelse((#rear_event_count }} 2),((#rear_ahead_{i} - '
+    f'(floor((#rear_ahead_{i} / #rear_event_count)) * #rear_event_count)) - (#rear_event_count / 2)),({i} - #rear_pos))"/>\n'
+    f'  <Var name="rear_deep_{i}" type="number" expression="(abs(#rear_away_{i}) * (1 - pow((1 - min(1,abs(#rear_away_{i}))),3)))"/>\n' for i in range(ROWS)
+) + "".join(f'  <Var name="rear_color_{i}" type="string" expression="@rear_color[{i}]"/>\n' for i in range(ROWS))
 
 
 # --- the city behind it ---
@@ -160,6 +278,16 @@ SKY_VARIABLES = numbers("sky_kinds", KIND_OF_TYPE) + numbers("sky_from", TIMES) 
 ) + "".join(f'  <Var name="sky_{name}" type="number" expression="{exp}"/>\n' for name, exp in SKY.items())
 
 
+def river():
+    """The colour of the glass over the river, which sky.js has worked out for each picture; the edge is lighter still."""
+    with zipfile.ZipFile(CITY) as city:
+        light = city.read("river")
+    here = lambda c, i: f"#sky_river_{c}[((#sky_kind * {len(TIMES)}) + #sky_{i})]"
+    return "".join(
+        numbers(f"sky_river_{c}", light[n::3]) + f'  <Var name="rear_glass_{c}" type="number" expression="({here(c, "a")} + (({here(c, "b")} - {here(c, "a")}) * #sky_mix))"/>\n'
+        f'  <Var name="rear_edge_{c}" type="number" expression="((#rear_glass_{c} + 255) / 2)"/>\n' for n, c in enumerate("rgb"))
+
+
 def picture(src, x, y, w, h, more=""):
     return f'    <Image srcExp="{src}" x="{x}" y="{y}" w="{w}" h="{h}" {more}/>\n'
 
@@ -199,11 +327,12 @@ def before_clouds():
 
 
 def life():
-    """Xiaomi's AI cards draw this way too. In the dimmed state it stands still, but for a new picture each minute."""
+    """Xiaomi's AI cards draw this way too. In the dimmed state it stands still, but for a new picture each minute.
+    The screen does 120 Hz, but Xiaomi lets a canvas draw 60 times a second at most (persist.jscanvas.max_fps)."""
     script = (HERE / "life.js").read_text("utf8")
     assert "]]>" not in script
-    return ('  <JsCanvas name="rear_life" x="0" y="0" w="#view_width" h="#view_height" frameRate="30" aodRefresh="minute" '
-            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_type", "sky_now", "sky_weekday"))
+    return ('  <JsCanvas name="rear_life" x="0" y="0" w="#view_width" h="#view_height" frameRate="60" aodRefresh="minute" '
+            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_type", "sky_now", "sky_weekday", "rear_open"))
             + f"    <Script><![CDATA[\n{script}]]></Script>\n  </JsCanvas>\n")
 
 
@@ -241,10 +370,10 @@ def draw_city():
     dom = subprocess.run([browser, "--headless=new", "--disable-gpu", f"--user-data-dir={HERE / 'out/browser'}", "--dump-dom",
                           page.as_uri()], capture_output=True, timeout=110).stdout.decode()
     pictures = re.findall(r"^(?:.*<body>)?(\w+) ([\w+/=]{40,})", dom, re.M)
-    assert len(pictures) == 2 * len(KINDS) * len(TIMES) + 6, f"{len(pictures)} pictures"
+    assert len(pictures) == 2 * len(KINDS) * len(TIMES) + 7, f"{len(pictures)} pictures"
     with zipfile.ZipFile(CITY, "w") as city:
         for name, data in pictures:
-            city.writestr(f"assets/city/{name}.webp", base64.b64decode(data))
+            city.writestr("river" if name == "river" else f"assets/city/{name}.webp", base64.b64decode(data))
 
 
 def binder(name, count, columns):
@@ -279,7 +408,7 @@ def patch(xml):
     # Its plain sky goes, and what animated the colours; its clouds drift between ours and the city.
     start = xml.index('    <Var name="watchSkyExpression')
     end = xml.index("  </Group>\n", xml.index('name="light_target"'))
-    xml = xml[:start] + SKY_VARIABLES + behind_clouds() + xml[end:]
+    xml = xml[:start] + SKY_VARIABLES + river() + behind_clouds() + xml[end:]
     xml = replace(xml, '  <Group step_id="#step_id">\n', before_clouds() + life() + '  <Group step_id="#step_id">\n')
     xml = replace(xml, '<Group folmeMode="true" name="cloud_target">', '<Group alpha="130"><Group folmeMode="true" name="cloud_target">')
     cloud = xml.index("    </Group>\n  </Group>\n", xml.index('name="cloud_target"')) + len("    </Group>")
@@ -304,12 +433,26 @@ def patch(xml):
     assert xml.count(",101,", start, end) == 3
     xml = xml[:start] + xml[start:end].replace(",101,", ",(- 1),") + xml[end:]
 
+    # Xiaomi sets its 60 pictures a second again at any news of the weather, also in the middle of a movement.
+    start, end = xml.index('<Function name="timerCb">'), xml.index('<Function name="computeCurrentStepId">')
+    assert xml.count('rate="60"', start, end) == 2
+    xml = xml[:start] + xml[start:end].replace('rate="60"', f'rate="{RATE}"') + xml[end:]
+
+    # When the screen goes dark, the hours go in and the wheel is back at the next event.
+    rest = let("rear_open", "0") + let("rear_open_at", "0") + let("rear_let_go", "0") + let("rear_grab", "0")
+    xml = replace(xml, "  <ExternalCommands>\n", "  <ExternalCommands>\n" + "".join(
+        f'    <Trigger action="{action}">{rest}</Trigger>\n' for action in ("enterAod", "pause")))
+
     # Xiaomi's bug: see of_today. By day it took tomorrow's sunrise for today's and showed the night, and moons by the hours.
     start, end = xml.index('<Function name="computeCurrentStepId">'), xml.index('<Function name="reqApi">')
     suns_of_today = lambda part: re.sub(r"#(?:sunrise|sunset)\b", lambda m: of_today(m[0]), part)
     xml = xml[:start] + suns_of_today(xml[start:end]) + xml[end:]
     xml, found = re.subn(r"\(num\(@hourly_date_time\[\d\]\) \{ #sunrise\) \|\| \(num\(@hourly_date_time\[\d\]\) \}= #sunset\)",
                          lambda m: re.sub(r"num\(@hourly_date_time\[\d\]\)", lambda n: of_today(n[0]), suns_of_today(m[0])), xml)
+    assert found == 4, found
+    # Another bug of Xiaomi: it asks for 3_light.png (fog), but there is only a 3.png.
+    xml, found = re.subn(r"\((\(num\(@hourly_weather_type\[\d\]\) == 0\) \|\| \(num\(@hourly_weather_type\[\d\]\) == 1\))\) \|\| \(num\(@hourly_weather_type\[\d\]\) == 3\)",
+                         r"\1", xml)
     assert found == 4, found
 
     # Its own texts go; the variables they are made from stay.
@@ -355,7 +498,8 @@ def build():
             card.writestr(item.filename, data)
         with zipfile.ZipFile(CITY) as city:
             for name in city.namelist():
-                card.writestr(name, city.read(name), zipfile.ZIP_STORED)
+                if name != "river":
+                    card.writestr(name, city.read(name), zipfile.ZIP_STORED)
         words = source.read("strings/strings.xml").decode()
         # Short words: they stand where the temperature is, in a column with room for about four letters.
         for name, word in dict(language="vi_VN", sunrise="Mọc", sunset="Lặn", no_data="Không có dữ liệu").items():

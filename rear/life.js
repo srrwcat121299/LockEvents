@@ -649,7 +649,9 @@ function rise(now) {
   }
   ctx.restore();
 }
-canvas.addEventListener('pointerdown', e => { finger = [e.clientX, e.clientY]; say(e.clientX, Date.now() / 1000, host('sky_kind', 0)) });
+/** Where card.py has something of its own to touch: the weather, the hours when they are out, and the events. */
+const taken = (x, y) => x > 630 && y < 122 || x > 316 && (y > 262 && y < 506 || host('rear_open', 0) && y > 156 && y < 260);
+canvas.addEventListener('pointerdown', e => { if (taken(e.clientX, e.clientY)) return; finger = [e.clientX, e.clientY]; say(e.clientX, Date.now() / 1000, host('sky_kind', 0)) });
 canvas.addEventListener('pointermove', e => { if (finger && Math.hypot(e.clientX - finger[0], e.clientY - finger[1]) > 24) { finger = null; hush(Date.now() / 1000) } }); // a swipe
 
 function frame(ms) {
