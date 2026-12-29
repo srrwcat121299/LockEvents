@@ -11,6 +11,7 @@
     <string name="notification_settings">Cài đặt thông báo (màn hình khoá)</string>
     <string name="calendar_warning">⚠ Lịch chỉ được phép đọc khi đang mở app nên thông báo không tự cập nhật được. Mở “Cài đặt app” → Quyền → Lịch → “Luôn cho phép”.</string>
     <string name="rear_access">Cho màn hình sau hiện icon app có thông báo</string>
+    <string name="bluetooth">Cho màn hình sau hiện pin tai nghe, thiết bị Bluetooth</string>
     <string name="blocked_title">Chưa đọc được lịch khi chạy nền</string>
     <string name="blocked_text">Chạm để mở app và xem cách cấp quyền</string>
 </resources>

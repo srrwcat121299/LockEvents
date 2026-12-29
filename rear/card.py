@@ -23,6 +23,7 @@ TMP = "/data/local/tmp/rear-card.zip"
 
 LEFT, RIGHT = 328, 944  # the camera is left of 296, on a screen of 976 x 596
 ROWS = 10  # as many events as Rear.kt sends
+DEVICES = 2  # and Bluetooth devices
 CENTRE, STEP, CARD_HEIGHT = 384, 82, 84  # of the wheel of events; open water and the quay are below
 HAS_WEATHER = "((#daily_info_count } 0) ** (#hourly_info_count } 0))"  # in MAML } is >, { is <, ** is and
 
@@ -33,10 +34,10 @@ def px(n):
     return f"({n} * #rk)"
 
 
-def text(x, y, size, exp, more="", font="mipro-demibold"):
+def text(x, y, size, exp, more="", font="mipro-demibold", color="#ffffff"):
     """[y] is the baseline: MAML places the top of the line, which is about 1.05 sizes higher in this font."""
     return (f'<Text x="{x if isinstance(x, str) else px(x)}" y="{px(round(y - 1.05 * size, 1))}" size="{px(size)}" '
-            f'textExp="{exp}" fontFamily="{font}" color="#ffffff" enableClip="false" {more}/>\n')
+            f'textExp="{exp}" fontFamily="{font}" color="{color}" enableClip="false" {more}/>\n')
 
 
 def spring(ms, soft=75, speed="0"):
@@ -108,13 +109,22 @@ SHADOW = 'shadowRadius="5" shadowDx="0" shadowDy="1" shadowColor="#D9080C2C"'
 def clock_apps():
     out = text(LEFT, 104, 98, "formatDate(ifelse(#time_format,'HH:mm','h:mm'),#time_sys)", font="mipro-medium")
     out += f'<Group alpha="{BESIDE_SMOKE}">\n'
-    out += text(LEFT, 148, 29, "formatDate('EEEE, dd/MM',#time_sys)")
+    out += text(LEFT, 148, 29, "formatDate('EEEE, dd/MM',#time_sys)", 'name="rear_today"')
+    # Beside the date the batteries of connected devices, which take the place of some app icons.
+    left = f"({px(LEFT + 18)} + #rear_today.text_width)"
+    for i in range(DEVICES):
+        buds = f"eqs(@rear_device_icon[{i}],'buds')"
+        out += (f'<Image srcExp="\'assets/city/buds.webp\'" x="{left}" y="{px(118)}" w="{px(40)}" h="{px(40)}" '
+                f'visibility="((#rear_device_count }} {i}) ** {buds})"/>\n')
+        left = f"({left} + (ifelse({buds},46,0) * #rk))"
+        out += text(left, 147, 25, f"@rear_device[{i}]", f'name="rear_device_{i}" visibility="(#rear_device_count }} {i})" {SHADOW}', color=f"@rear_device_color_{i}")
+        left = f"(({left} + #rear_device_{i}.text_width) + {px(12)})"
 
-    out += text(RIGHT, 147, 26, "('+' + int(#rear_app_count - 5))", 'align="right" visibility="(#rear_app_count } 5)"')
+    out += text(RIGHT, 147, 26, "('+' + int((#rear_app_count - #rear_app_room)))", 'align="right" visibility="(#rear_app_count } #rear_app_room)"')
     for i in range(5):
-        left = f"(((({RIGHT + 8} - ifelse((#rear_app_count }} 5),50,0)) - ((min(#rear_app_count,5) - {i}) * 46))) * #rk)"
+        left = f"(((({RIGHT + 8} - ifelse((#rear_app_count }} #rear_app_room),50,0)) - ((min(#rear_app_count,#rear_app_room) - {i}) * 46))) * #rk)"
         out += (f'<Image srcType="ApplicationIcon" srcExp="@rear_app[{i}]" x="{left}" y="{px(118)}" w="{px(38)}" '
-                f'h="{px(38)}" visibility="(#rear_app_count }} {i})"/>\n')
+                f'h="{px(38)}" visibility="(min(#rear_app_count,#rear_app_room) }} {i})"/>\n')
     out += "</Group>\n"
 
     return out
@@ -183,9 +193,9 @@ RATE = "(60 + (140 * #rear_moving))"
 PULLED = "((#touch_begin_y - #touch_y) / (250 * #rk))"
 VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n' + "".join(
     f'  <Var name="rear_{name}" size="{size}" type="string[]" const="true"/>\n'
-    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, app=5).items()
+    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, app=5, device=DEVICES, device_color=DEVICES, device_icon=DEVICES, device_low=DEVICES).items()
 ) + "".join(
-    f'  <Var name="rear_{name}_count" type="number" expression="0" const="true"/>\n' for name in ("event", "app")
+    f'  <Var name="rear_{name}_count" type="number" expression="0" const="true"/>\n' for name in ("event", "app", "device")
 ) + "".join(  # what the finger has done, for the expressions below
     f'  <Var name="{name}" type="number" expression="{value}" const="true"/>\n' for name, value in dict(
         rear_said=0, rear_quiet=1, rear_open=0, rear_open_at=0, rear_grab=0, rear_base=0, rear_page=0, rear_start=0, rear_target=0, rear_let_go=0, rear_fan_from=0, rear_speed=0, rear_soft=180, rear_last=0, rear_last_at=0, intercept_sys_touch=0).items()
@@ -196,6 +206,8 @@ VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n
     </Trigger>
   </Var>
 """ + "".join(f'  <Var name="rear_{name}" type="number" expression="{exp}"/>\n' for name, exp in dict(
+    app_room="(5 - min(3,(#rear_device_count * 2)))",
+    low="ifelse((#rear_device_count } 0),num(@rear_device_low[0]),0)",  # the emptiest comes first
     fan=f"(#rear_open + ((#rear_fan_from - #rear_open) * {spring('(#time_sys - #rear_open_at)', 85)[0]}))",
     # Three events or more go round and round; two have a first and a last one.
     home="ifelse((#rear_event_count } 2),(floor(((#rear_target / #rear_event_count) + 0.5)) * #rear_event_count),0)",
@@ -223,7 +235,8 @@ VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n
     f'  <Var name="rear_away_{i}" type="number" expression="ifelse((#rear_event_count }} 2),((#rear_ahead_{i} - '
     f'(floor((#rear_ahead_{i} / #rear_event_count)) * #rear_event_count)) - (#rear_event_count / 2)),({i} - #rear_pos))"/>\n'
     f'  <Var name="rear_deep_{i}" type="number" expression="(abs(#rear_away_{i}) * (1 - pow((1 - min(1,abs(#rear_away_{i}))),3)))"/>\n' for i in range(ROWS)
-) + "".join(f'  <Var name="rear_color_{i}" type="string" expression="@rear_color[{i}]"/>\n' for i in range(ROWS))
+) + "".join(f'  <Var name="rear_color_{i}" type="string" expression="@rear_color[{i}]"/>\n' for i in range(ROWS)
+) + "".join(f'  <Var name="rear_device_color_{i}" type="string" expression="@rear_device_color[{i}]"/>\n' for i in range(DEVICES))
 
 
 # --- the city behind it ---
@@ -332,7 +345,7 @@ def life():
     script = (HERE / "life.js").read_text("utf8")
     assert "]]>" not in script
     return ('  <JsCanvas name="rear_life" x="0" y="0" w="#view_width" h="#view_height" frameRate="60" aodRefresh="minute" '
-            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_type", "sky_now", "sky_weekday", "rear_open"))
+            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_type", "sky_now", "sky_weekday", "rear_open", "rear_low"))
             + f"    <Script><![CDATA[\n{script}]]></Script>\n  </JsCanvas>\n")
 
 
@@ -370,7 +383,7 @@ def draw_city():
     dom = subprocess.run([browser, "--headless=new", "--disable-gpu", f"--user-data-dir={HERE / 'out/browser'}", "--dump-dom",
                           page.as_uri()], capture_output=True, timeout=110).stdout.decode()
     pictures = re.findall(r"^(?:.*<body>)?(\w+) ([\w+/=]{40,})", dom, re.M)
-    assert len(pictures) == 2 * len(KINDS) * len(TIMES) + 7, f"{len(pictures)} pictures"
+    assert len(pictures) == 2 * len(KINDS) * len(TIMES) + 8, f"{len(pictures)} pictures"
     with zipfile.ZipFile(CITY, "w") as city:
         for name, data in pictures:
             city.writestr("river" if name == "river" else f"assets/city/{name}.webp", base64.b64decode(data))
@@ -385,7 +398,8 @@ def binder(name, count, columns):
 
 BINDERS = binder("events", "rear_event_count", dict(
     day="rear_day", date="rear_date", color="rear_color", title="rear_title", when_text="rear_when",
-)) + binder("apps", "rear_app_count", dict(icon="rear_app"))
+)) + binder("apps", "rear_app_count", dict(icon="rear_app")) + binder("devices", "rear_device_count", dict(
+    icon="rear_device_icon", text="rear_device", color="rear_device_color", low="rear_device_low"))
 
 
 # --- Xiaomi's card, changed ---
@@ -479,7 +493,7 @@ def patch(xml):
     xml = replace(xml, "  <VariableBinders>\n", "  <VariableBinders>\n" + BINDERS)
     refresh = '    <BinderCommand name="get_weather_daily_info" command="refresh"/>\n'
     return replace(xml, refresh, refresh + "".join(
-        f'    <BinderCommand name="rear_{name}" command="refresh"/>\n' for name in ("events", "apps")))
+        f'    <BinderCommand name="rear_{name}" command="refresh"/>\n' for name in ("events", "apps", "devices")))
 
 
 def build():

@@ -1,9 +1,17 @@
 package app.lockevents
 
+import android.Manifest
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -12,6 +20,13 @@ import android.service.notification.StatusBarNotification
 import java.time.ZoneId
 
 private val APPS_URI: Uri = Uri.parse("content://app.lockevents.rear/apps")
+private val DEVICES_URI: Uri = Uri.parse("content://app.lockevents.rear/devices")
+
+/** Hidden in the SDK, but sent to every app that may use Bluetooth. */
+private const val BATTERY_LEVEL_CHANGED = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
+
+/** The card has room for this many Bluetooth devices: DEVICES in rear/card.py. */
+private const val DEVICES = 2
 
 /** Xiaomi's rear screen app, and adb for testing: event titles and app names are no business of other apps. */
 private val READERS = setOf("com.xiaomi.subscreencenter", "com.android.shell")
@@ -21,7 +36,16 @@ private const val ROWS = 10
 
 /** Feeds the rear screen card that rear/card.py builds. The card asks again every minute while it is lit. */
 class RearProvider : ContentProvider() {
-    override fun onCreate() = true
+    override fun onCreate(): Boolean {
+        val changes = IntentFilter(BATTERY_LEVEL_CHANGED).apply {
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+        }
+        requireContext().registerReceiver(object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = context.contentResolver.notifyChange(DEVICES_URI, null)
+        }, changes)
+        return true
+    }
 
     override fun query(uri: Uri, columns: Array<out String>?, where: String?, args: Array<out String>?, order: String?): Cursor {
         if (callingPackage !in READERS) throw SecurityException("Not for $callingPackage")
@@ -29,6 +53,7 @@ class RearProvider : ContentProvider() {
         return when (uri.lastPathSegment) {
             "events" -> events(context)
             "apps" -> MatrixCursor(arrayOf("icon")).apply { RearListener.apps.forEach { addRow(arrayOf(it)) } }
+            "devices" -> devices(context)
             else -> throw IllegalArgumentException("$uri")
         }.apply { setNotificationUri(context.contentResolver, uri) }
     }
@@ -49,10 +74,52 @@ class RearProvider : ContentProvider() {
         return cursor
     }
 
+    /**
+     * The connected devices that tell their battery, the emptiest first. [icon]: a picture in the card, or none and then the
+     * text has an emoji. [low]: 1 headphones, 2 something else, 0 not low.
+     */
+    private fun devices(context: Context): MatrixCursor {
+        val cursor = MatrixCursor(arrayOf("icon", "text", "color", "low"))
+        if (!canUseBluetooth(context)) return cursor
+        val bonded = try {
+            context.getSystemService(BluetoothManager::class.java).adapter?.bondedDevices
+        } catch (e: SecurityException) { null }.orEmpty()
+        bonded.filter { it.hidden("isConnected") == true }
+            .map { it to (it.hidden("getBatteryLevel") as? Int ?: -1) }
+            .filter { (_, level) -> level in 0..100 } // -1: not told (yet)
+            .sortedBy { (_, level) -> level }.take(DEVICES)
+            .forEach { (device, level) ->
+                val icon = deviceIcon(device.bluetoothClass)
+                val low = if (level > 20) 0 else if (icon == null) 1 else 2
+                cursor.addRow(arrayOf(if (icon == null) "buds" else "", "${icon.orEmpty()} $level%".trim(), if (low > 0) "#FFB04D" else "#FFFFFF", "$low"))
+            }
+        return cursor
+    }
+
     override fun getType(uri: Uri): String? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<out String>?) = 0
     override fun delete(uri: Uri, where: String?, args: Array<out String>?) = 0
+}
+
+fun canUseBluetooth(context: Context) =
+    context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+/** Android has these for the system only, though it lets other apps call them. Without them the card shows no device. */
+private fun BluetoothDevice.hidden(method: String): Any? =
+    try { BluetoothDevice::class.java.getMethod(method).invoke(this) } catch (e: ReflectiveOperationException) { null }
+
+/** An emoji, or null for headphones: the card has its own picture of these. */
+private fun deviceIcon(kind: BluetoothClass?) = when (kind?.deviceClass) {
+    BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER, BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO,
+    BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO -> "\uD83D\uDD0A" // a speaker
+    BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO -> "\uD83D\uDE97" // a car
+    else -> when (kind?.majorDeviceClass) {
+        BluetoothClass.Device.Major.AUDIO_VIDEO -> null
+        BluetoothClass.Device.Major.WEARABLE -> "\u231A" // a watch
+        BluetoothClass.Device.Major.PERIPHERAL -> "\uD83C\uDFAE" // a gamepad, keyboard or mouse
+        else -> "\uD83D\uDD0B" // a battery
+    }
 }
 
 /** Knows which apps have a notification. It looks at nothing but the app and the time. */

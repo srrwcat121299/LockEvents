@@ -20,13 +20,14 @@ PAGE = r"""<!doctype html><meta charset=utf8><title>Màn hình sau</title><style
 <div id=card></div><div id=bar><label>Giờ <input id=hour type=range min=0 max=23.98 step=.05> <b id=label></b></label>
 <select id=kind><option value=0>Quang đãng<option value=1>Nhiều mây<option value=2>Âm u<option value=11>Mưa nhỏ<option value=9>Mưa to<option value=7>Dông<option value=3>Sương mù</select>
 <select id=day><option value=2>Ngày thường<option value=7>Thứ bảy<option value=1>Chủ nhật</select>
-<select id=count><option value=10>10 sự kiện<option value=5>5<option value=3>3<option value=2>2<option value=1>1</select><button id=jam>Tới lúc kẹt xe</button></div><script>
+<select id=count><option value=10>10 sự kiện<option value=5>5<option value=3>3<option value=2>2<option value=1>1</select>
+<select id=devices><option value=0>Không Bluetooth<option value=1>Tai nghe 80%<option value=2>Tai nghe 15% + đồng hồ<option value=3>Đồng hồ 9% + loa 100%</select><button id=jam>Tới lúc kẹt xe</button></div><script>
 const XML=__XML__,LIFE=__LIFE__,PICTURES=__PICTURES__,EVENTS=__EVENTS__,W=976,H=596,ask=new URLSearchParams(location.search),$=id=>document.getElementById(id);
-$('hour').value=ask.get('hour')||7.4;$('day').value=ask.get('day')||2;$('count').value=ask.get('count')||10;$('kind').value={3:9,4:7,5:3}[ask.get('kind')]||ask.get('kind')||0;
+$('hour').value=ask.get('hour')||7.4;$('day').value=ask.get('day')||2;$('count').value=ask.get('count')||10;$('devices').value=ask.get('devices')||0;$('kind').value={3:9,4:7,5:3}[ask.get('kind')]||ask.get('kind')||0;
 let skew=0;const clock=()=>Date.now()+skew;
 if(ask.has('at')){const base=+ask.get('at')*1000;skew=base-Date.now()} // starts at this second of the epoch, so that a picture can be made again
 // --- MAML: variables and expressions ---
-const vars={view_width:W,view_height:H,time_format:1,rear_app_count:0,rear_app:[],aod_desk_state:'0',is_pause:0,daily_info_count:5,hourly_info_count:4,touch_begin_time:0,touch_begin_x:0,touch_begin_y:0,touch_x:0,touch_y:0,temperature:29,daily_tmp_high:['34'],daily_tmp_low:['25'],sunrise:22080000,sunset:63480000};
+const vars={view_width:W,view_height:H,time_format:1,rear_app_count:+ask.get('apps')||0,rear_app:[],aod_desk_state:'0',is_pause:0,daily_info_count:5,hourly_info_count:4,touch_begin_time:0,touch_begin_x:0,touch_begin_y:0,touch_x:0,touch_y:0,temperature:29,daily_tmp_high:['34'],daily_tmp_low:['25'],sunrise:22080000,sunset:63480000};
 const two=n=>String(n).padStart(2,'0'),F={ifelse:(c,a,b)=>c?a:b,min:Math.min,max:Math.max,abs:Math.abs,sin:Math.sin,pow:Math.pow,floor:Math.floor,round:Math.round,int:Math.trunc,num:Number,strIsEmpty:s=>!s,eqs:(a,b)=>String(a)===String(b),
  formatDate:f=>{const h=+$('hour').value,H=Math.floor(h),m=Math.floor(h%1*60+.01);return f.includes('mm')?two(H)+':'+two(m):({1:'Chủ Nhật',7:'Thứ Bảy'}[$('day').value]||'Thứ Hai')+', 28/12'}};
 const made={},exp=e=>made[e]??=new Function('v',...Object.keys(F),'return '+e.split(/('[^']*')/).map((p,i)=>i%2?p:p.replace(/\*\*/g,'&&').replace(/\{/g,'<').replace(/\}/g,'>').replace(/[#@]([\w.]+)/g,(m,n)=>`v["${n}"]`)).join(''));
@@ -37,6 +38,7 @@ const act=t=>{for(const c of t.children){if(c.hasAttribute('condition')&&!run(c.
 function tick(){const h=+$('hour').value,k=+$('kind').value,H=Math.floor(h),icon=(t,h)=>[0,1].includes(t)?t+(h<6.13||h>=17.63?'_dark':'_light'):''+t;vars.time_sys=clock();vars.hour24=H;vars.minute=Math.floor(h%1*60+.01);vars.day_of_week=+$('day').value;vars.daily_weather_type=[''+k];vars.temp_pag_path_suffix_deTpEHvv=icon(k,h).slice((''+k).length);
  vars.daily_description=[$('kind').selectedOptions[0].text];for(let i=1;i<5;i++){vars[`show_hourly_date_time_${i}_mvyBYpJN`]=(H+i)%24+':00';vars[`show_hourly_weather_type_${i}_mvyBYpJN`]=icon(k,(H+i)%24);vars[`show_hourly_temperature_${i}_mvyBYpJN`]=29-i+'°'}
  const e=EVENTS.slice(0,+$('count').value);vars.rear_event_count=e.length;['day','date','color','title','when'].forEach((n,i)=>vars['rear_'+n]=e.map(x=>x[i]));
+ const d=[[],[['80%','#FFFFFF','0','buds']],[['15%','#FFB04D','1','buds'],['⌚ 62%','#FFFFFF','0','']],[['⌚ 9%','#FFB04D','2',''],['🔊 100%','#FFFFFF','0','']]][+$('devices').value];vars.rear_device_count=d.length;['','_color','_low','_icon'].forEach((n,i)=>vars['rear_device'+n]=d.map(x=>x[i]));
  for(const v of list){if(v.getAttribute('const')||v.hasAttribute('values')||v.hasAttribute('size'))continue;const n=v.getAttribute('name'),x=of(v,'expression'),old=vars[n];vars[n]=x;const t=v.querySelector('Trigger');if(t&&old!==undefined&&Math.abs(x-old)>=+v.getAttribute('threshold'))act(t)}}
 // --- MAML: drawing ---
 const pictures={},ready=Promise.all(Object.entries(PICTURES).map(([n,d])=>new Promise((done,no)=>{const p=pictures[n]=new Image;p.onload=done;p.onerror=()=>no(Error(n));p.src=d})));
@@ -45,17 +47,17 @@ function draw(x,node){for(const n of node.children){const tag=n.tagName;if(tag==
  if(tag==='JsCanvas'){x=layers[1].getContext('2d');continue}
  x.save();x.globalAlpha*=alpha;const X=of(n,'x'),Y=of(n,'y'),w=of(n,'w'),h=of(n,'h');
  if(tag==='Group'||tag==='Layer'){const px=of(n,'pivotX'),py=of(n,'pivotY');x.translate(X+px,Y+py);x.scale(of(n,'scaleX',1),of(n,'scaleY',1));x.translate(-px,-py);x=draw(x,n)||x}
- else if(tag==='Image'){const s=n.getAttribute('srcType')?null:pictures[run(n.getAttribute('srcExp'))];if(s&&s.complete)x.drawImage(s,X-(n.getAttribute('align')==='center'?w/2:0),Y,w,h)}
+ else if(tag==='Image'){if(n.getAttribute('srcType')){x.fillStyle='#8aa';x.beginPath();x.roundRect(X,Y,w,h,9);x.fill()}const s=n.getAttribute('srcType')?null:pictures[run(n.getAttribute('srcExp'))];if(s&&s.complete)x.drawImage(s,X-(n.getAttribute('align')==='center'?w/2:0),Y,w,h)}
  else if(tag==='Rectangle'){const shade=t=>{const s=n.querySelector(t+' LinearGradient'),g=x.createLinearGradient(X+of(s,'x'),Y+of(s,'y'),X+of(s,'x1'),Y+of(s,'y1'));for(const p of s.children)g.addColorStop(+p.getAttribute('position'),paint(p.getAttribute('color')));return g};x.beginPath();x.roundRect(X,Y,w,h,Math.min(of(n,'cornerRadiusExp'),w/2,h/2));if(n.hasAttribute('fillColor')){x.fillStyle=paint(n.getAttribute('fillColor'));x.fill()}if(n.querySelector('FillShaders')){x.fillStyle=shade('FillShaders');x.fill();x.strokeStyle=shade('StrokeShaders');x.lineWidth=of(n,'weight',1);x.stroke()}if(n.hasAttribute('strokeColor')){x.strokeStyle=paint(n.getAttribute('strokeColor'));x.lineWidth=of(n,'weight',1);x.stroke()}}
- else if(tag==='Text'){const size=of(n,'size');let t=String(run(n.getAttribute('textExp'))??'');x.font=(n.getAttribute('fontFamily').includes('medium')?500:600)+' '+size+'px "Segoe UI"';x.fillStyle='#fff';x.textAlign=n.getAttribute('align')||'left';if(n.hasAttribute('shadowColor')){x.shadowColor=paint(n.getAttribute('shadowColor'));x.shadowBlur=+n.getAttribute('shadowRadius');x.shadowOffsetY=1}
+ else if(tag==='Text'){const size=of(n,'size');let t=String(run(n.getAttribute('textExp'))??'');x.font=(n.getAttribute('fontFamily').includes('medium')?500:600)+' '+size+'px "Segoe UI"';x.fillStyle=paint(n.getAttribute('color'));x.textAlign=n.getAttribute('align')||'left';if(n.hasAttribute('shadowColor')){x.shadowColor=paint(n.getAttribute('shadowColor'));x.shadowBlur=+n.getAttribute('shadowRadius');x.shadowOffsetY=1}
   if(n.getAttribute('ellipsis')&&w&&x.measureText(t).width>w){while(t&&x.measureText(t+'…').width>w)t=t.slice(0,-1);t+='…'}if(n.getAttribute('name'))vars[n.getAttribute('name')+'.text_width']=x.measureText(t).width;x.fillText(t,X,Y+1.05*size)}
  else throw Error(tag);
  x.restore()}return x}
 // --- the three layers: city, life, texts ---
 const layers=[0,1,2].map(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;$('card').append(c);return c}),data={},heard={};
 const parts=(()=>{const all=[...dom.documentElement.children],i=all.findIndex(n=>n.tagName==='JsCanvas'),wrap=l=>({children:l});return[wrap(all.slice(0,i)),wrap(all.slice(i+1))]})();
-const life=new Function('document','data','requestAnimationFrame','Date',LIFE.replace(/sans-serif/g,'"Segoe UI"')+';return{frame,sayings:SAYINGS}')({getElementById:()=>({getContext:()=>layers[1].getContext('2d'),addEventListener:(n,f)=>heard[n]=f})},data,()=>{},{now:clock});
-function show(){tick();for(const c of layers)c.getContext('2d').clearRect(0,0,W,H);draw(layers[0].getContext('2d'),parts[0]);for(const v of ['sky_turn','sky_kind','sky_type','sky_now','sky_weekday','rear_open'])data[v]=vars[v];life.frame(clock());draw(layers[2].getContext('2d'),parts[1]);layers[2].getContext('2d').drawImage(pictures[`assets/weather/${vars.daily_weather_type[0]}${vars.temp_pag_path_suffix_deTpEHvv}.png`],944-38-Math.min(vars['rear_weather.text_width'],310)-27,23,54,54);$('label').textContent=F.formatDate('HH:mm')}
+const life=new Function('document','data','requestAnimationFrame','Date',LIFE.replace(/sans-serif/g,'"Segoe UI"')+';return{frame,settled,sayings:[...SAYINGS,...LOW.flat()],low:LOW,talk:TALK,shops:SHOPS,wide:t=>{font();return ctx.measureText(t).width},spoken:()=>[said,touched&&touched.who]}')({getElementById:()=>({getContext:()=>layers[1].getContext('2d'),addEventListener:(n,f)=>heard[n]=f})},data,()=>{},{now:clock});
+function show(){tick();for(const c of layers)c.getContext('2d').clearRect(0,0,W,H);draw(layers[0].getContext('2d'),parts[0]);for(const v of ['sky_turn','sky_kind','sky_type','sky_now','sky_weekday','rear_open','rear_low'])data[v]=vars[v];life.frame(clock());draw(layers[2].getContext('2d'),parts[1]);layers[2].getContext('2d').drawImage(pictures[`assets/weather/${vars.daily_weather_type[0]}${vars.temp_pag_path_suffix_deTpEHvv}.png`],944-38-Math.min(vars['rear_weather.text_width'],310)-27,23,54,54);$('label').textContent=F.formatDate('HH:mm')}
 // --- touch ---
 const buttons=[...dom.querySelectorAll('Button')].reverse();let pressed=null;
 const inside=(b,x,y)=>x>=of(b,'x')&&x<=of(b,'x')+of(b,'w')&&y>=of(b,'y')&&y<=of(b,'y')+of(b,'h'),fire=(b,a)=>{const t=[...b.querySelectorAll('Trigger')].find(t=>t.getAttribute('action')===a);if(t)act(t)};
@@ -85,6 +87,13 @@ for(const c of layers.slice(1,2)){const x=c.getContext('2d');for(const m of['str
 const look=()=>{calls=0;show();frames++;if(calls>most){most=calls;said[0]=$('hour').value+'h kind '+$('kind').value+' day '+$('day').value}};
 for(const d of[1,2,7])for(const o of $('kind').options)for(let h=0;h<24;h+=.35){$('hour').value=h;$('kind').value=o.value;$('day').value=d;skew+=7919;look()}
 for(const[h,k]of[[7.5,0],[18,9],[18,7]]){$('hour').value=h;$('kind').value=k;$('day').value=2;skew+=(180-clock()/1000%180)*1000;for(let i=0;i<70;i++){skew+=1000;look()}}
+// every shop at every hour in every weather: it answers, what it does can be drawn, and the third touch gets the last sentence
+const met=new Set;for(const l of[...life.sayings,...Object.values(life.talk).flat()])is('one row',life.wide(l[3])<=590,l[3]);
+for(const d of[1,2])for(const o of $('kind').options)for(let h=0;h<24;h+=.75){$('hour').value=h;$('kind').value=o.value;$('day').value=d;skew+=9000;show();
+for(const[x,,who]of life.settled(vars.sky_kind)){const[a,b]=life.shops[who],lines=life.talk[who].map(l=>l[3]),X=x+(a+Math.min(b,46))/2*.94;skew+=9000;
+for(let n=1;n<=3;n++){touch('down',X,555);touch('up',X,555);const[said,by]=life.spoken();is('shop '+who+' at '+h,by===who&&lines.includes(said)&&(said===lines.at(-1))===(n===3),by+': '+said);skew+=700;look()}skew+=1500;look();met.add(who)}}
+for(const[v,l]of[[2,0],[3,1]]){$('hour').value=12;$('kind').value=0;$('devices').value=v;show();const heard=[];for(let i=0;i<6;i++){tap(400,200);heard.push(life.low[l].some(x=>x[3]===life.spoken()[0]))}is('a low battery is told every other time',heard.filter(Boolean).length===3,heard)}$('devices').value=0;
+is('all shops met',met.size===Object.keys(life.talk).length,[...met]);
 document.body.textContent='@@OK '+frames+' pictures, at most '+most+' shapes ('+said[0]+')'+said[1]+'@@'}catch(e){document.body.textContent='@@FAILED '+e.message+' '+e.stack.slice(0,400)+'@@'}})</script>"""
 
 

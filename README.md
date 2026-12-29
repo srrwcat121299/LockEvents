@@ -30,6 +30,7 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
 **Thẻ màn hình sau**
 
 - Đồng hồ, ngày, thời tiết hiện tại và tối đa 5 icon app có thông báo. Chạm vào thời tiết thì dự báo 4 giờ tới bung ra, chạm lần nữa thì thu lại.
+- Pin của tai nghe, loa, đồng hồ Bluetooth đang kết nối, tối đa 2 thiết bị, thiết bị cạn hơn đứng trước. Từ 20% trở xuống số đổi sang màu cam, và chạm vào trời thì thành phố nhắc sạc.
 - 10 sự kiện xếp thành vòng tròn, mỗi lúc thấy 3. Vuốt nhẹ để qua một sự kiện, vuốt mạnh để đi xa hơn; sau 10 giây vòng tự quay về sự kiện gần nhất. Thẻ là kính trong, lấy màu của mặt sông phía sau.
 - Bitexco, Landmark 81, cầu Ba Son, tháp Vietcombank và IFC One Saigon mang cờ đỏ sao vàng bên sông Sài Gòn. Màu trời, mặt trời và mặt trăng đi theo giờ mọc, lặn thật.
 - Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết, tập dưỡng sinh buổi sáng, che ô khi mưa. Dưới đường, tài xế công nghệ và shipper mang màu Grab, Be, Xanh SM, Shopee cùng taxi Xanh SM chạy qua ngẫu nhiên, thành từng cụm như vừa qua đèn đỏ.
@@ -39,6 +40,7 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
 - Số người và xe theo từng giờ, và việc họ đang làm (đi làm, đưa con đi học, đi chợ, tập thể dục, dạo phố), lấy từ [Điều tra sử dụng thời gian Việt Nam 2022](https://microdata.worldbank.org/catalog/5844). Khảo sát không ghi thứ trong tuần: nhịp Chủ nhật là của những người nghỉ hôm được hỏi, thứ 7 là trung bình của hai kiểu ngày.
 - Tối thứ 7 và Chủ nhật trời quang (18:00 đến 22:30) có hoạt động như phố đi bộ Nguyễn Huệ: ban nhạc, nhóm nhảy, bóng bay và đồ chơi phát sáng.
 - Chạm vào bầu trời thì một câu nói theo giờ và thời tiết hiện lên rồi tan như khói; dòng ngày và icon app nhường chỗ trong lúc đó.
+- Chạm vào hàng quán, ban nhạc, nhóm nhảy, người bán bong bóng, người quét rác hay người tập dưỡng sinh thì mỗi nơi có hành động và câu nói riêng. Chạm liên tiếp lần thứ ba thì bị trêu lại.
 
 ## Cài app
 
@@ -55,6 +57,7 @@ Trên HyperOS, cần bật thêm:
 2. **Cài đặt thông báo:** bật "Thông báo Màn hình khóa", rồi bật tiếp trong danh mục "Sự kiện trên màn hình khoá".
 3. **Tự khởi chạy**, và đặt pin thành "Không hạn chế", để thông báo quay lại sau khi khởi động máy.
 4. **Quyền truy cập thông báo**, nếu muốn màn hình sau hiện icon app. App chỉ xem app nào có thông báo và lúc nào, không đọc nội dung.
+5. **Thiết bị ở gần (Bluetooth)**, nếu muốn màn hình sau hiện pin tai nghe: mở app và bấm nút tương ứng. App chỉ đọc mức pin và loại thiết bị.
 
 Để ký bản phát hành, tạo `keystore.properties` ở thư mục gốc với `storeFile`, `storePassword`, `keyAlias` và `keyPassword`. File này và file khoá không được đưa vào git.
 
@@ -83,6 +86,7 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 
 - Mới chạy trên một máy: Xiaomi 17 Pro Max, HyperOS 4. Một bản cập nhật của Xiaomi có thể làm thẻ ngừng hoạt động.
 - Chưa đo mức hao pin của phần chuyển động.
+- Android chỉ cho app một mức pin chung cho mỗi thiết bị Bluetooth, không tách tai trái, tai phải và hộp sạc. Thiết bị không báo pin thì không hiện.
 - Khi màn hình sau mờ đi (AOD), cảnh đứng yên và được thiết kế để vẽ lại mỗi phút.
 
 ## Mã nguồn

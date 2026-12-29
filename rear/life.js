@@ -354,15 +354,15 @@ function toys(t) {
   ctx.lineWidth = 1; for (let i = 0; i < 7; i++) { const p = (t * .16 + i / 7) % 1; ctx.strokeStyle = 'rgba(200,235,255,' + (.85 * (1 - p)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(-42 - p * 46 + Math.sin(p * 9 + i) * 4, -28 - p * 34 - i % 3 * 5, 1.6 + i % 3 * 1.3, 0, TAU); ctx.stroke() }
 }
 
-/** Those who stay in one place: [x, drawing]. */
+/** Those who stay in one place: [x, drawing, name in SHOPS, guests at its tables]. */
 function settled(kind) {
   const wet = kind === 3 || kind === 4, party = festive(kind), out = kind === 4 ? 0 : (.6 + 1.7 * crowd('eat')) * (wet ? .5 : 1), guests = party ? 4 : Math.min(clock < 16.9 ? 4 : 6, Math.round(out));
-  if (clock >= 23.75 || clock < 4.8) return wet ? [] : [[640, sweeper]];
-  if (clock < 7.4) return [[345, t => stall('bread', wet, 0, t)], [500, t => stall('coffee', wet, guests, t)], [880, t => takeaway(wet, guests, t)], ...[700, 752, 804].slice(0, wet ? 0 : Math.round(crowd('sport'))).map((x, i) => [x, t => taichi(t, i)])];
+  if (clock >= 23.75 || clock < 4.8) return wet ? [] : [[640, sweeper, 'sweeper']];
+  if (clock < 7.4) return [[345, t => stall('bread', wet, 0, t), 'bread'], [500, t => stall('coffee', wet, guests, t), 'coffee', guests], [880, t => takeaway(wet, guests, t), 'takeaway'], ...[700, 752, 804].slice(0, wet ? 0 : Math.round(crowd('sport'))).map((x, i) => [x, t => taichi(t, i), 'taichi'])];
   // spread from the camera to the right edge
-  const main = [party ? 668 : 585, t => clock < 16.9 ? stall('coffee', wet, guests, t) : noodles(wet, party ? 1 : Math.min(4, guests), t)], frying = clock >= 15 && clock < 21 && kind !== 4;
-  return [main, ...(frying ? [[party ? 325 : 345, t => skewers(wet, wet || party ? 1 : Math.min(5, 2 + Math.round(crowd('school') * .7)), t)]] : clock < 15 ? [[360, t => stall('bread', wet, 0, t)]] : []),
-    ...(party ? [[470, band], [590, dancers], [812, lanterns], [905, toys]] : [...(clock < 22.5 && kind !== 4 ? [[515, t => clock < 18 ? flowers(wet, t) : lanterns(t)]] : []), ...(clock < 23 ? [[772, t => takeaway(wet, guests, t)]] : []), ...(clock >= 9.5 && clock < 23 ? [[880, t => stall(clock < 18 ? 'cane' : 'bread', wet, 0, t)]] : [])]), ...(clock >= 23 && !wet ? [[420, sweeper]] : [])];
+  const main = [party ? 668 : 585, t => clock < 16.9 ? stall('coffee', wet, guests, t) : noodles(wet, party ? 1 : Math.min(4, guests), t), clock < 16.9 ? 'coffee' : 'noodles', clock < 16.9 ? guests : party ? 1 : Math.min(4, guests)], frying = clock >= 15 && clock < 21 && kind !== 4;
+  return [main, ...(frying ? [[party ? 325 : 345, t => skewers(wet, wet || party ? 1 : Math.min(5, 2 + Math.round(crowd('school') * .7)), t), 'skewers']] : clock < 15 ? [[360, t => stall('bread', wet, 0, t), 'bread']] : []),
+    ...(party ? [[470, band, 'band'], [590, dancers, 'dancers'], [812, lanterns, 'lanterns'], [905, toys, 'toys']] : [...(clock < 22.5 && kind !== 4 ? [[515, t => clock < 18 ? flowers(wet, t) : lanterns(t), clock < 18 ? 'flowers' : 'lanterns']] : []), ...(clock < 23 ? [[772, t => takeaway(wet, guests, t), 'takeaway']] : []), ...(clock >= 9.5 && clock < 23 ? [[880, t => stall(clock < 18 ? 'cane' : 'bread', wet, 0, t), clock < 18 ? 'cane' : 'bread']] : [])]), ...(clock >= 23 && !wet ? [[420, sweeper, 'sweeper']] : [])];
 }
 
 // --- traffic: locals on their errands, app drivers and shippers in the colours of their company, and taxis ---
@@ -619,10 +619,12 @@ const SAYINGS = [
   [5, 22, 'r', 'Tấp vô mái hiên, đợi chút nha'], [10, 22, 'r', 'Mưa vầy mà có tô mì nóng thì…'], [5, 24, 'r', 'Nghe mưa gõ mái tôn, dễ chịu ghê'], [16, 20, 'r', 'Về trễ chút cũng được, đường trơn lắm'],
   [18, 22.5, 'p', 'Nhảy theo đi, không ai cười đâu'], [18, 22.5, 'p', 'Phố vui quá, ra đây với mọi người đi'], [18, 22.5, 'p', 'Nghe hát một bài rồi hẵng về nha'],
 ];
+// While a connected device is nearly empty, every other touch of the sky says so: headphones first, then anything else.
+const LOW = [['Tai nghe sắp ngủ rồi, sạc chút nha', 'Tai nghe đói pin rồi kìa bạn'], ['Thiết bị sắp hết pin, sạc chút nha', 'Đồ Bluetooth đói pin rồi kìa bạn']].map(l => l.map(s => [0, 24, '', s]));
 const fits = (when, kind) => !when || { w: sunday < 1, f: !sunday, s: sunday === 1, e: sunday > 0, r: kind === 3 || kind === 4, d: kind < 3, c: !kind, p: festive(kind), j: rushing(clock) }[when];
 let smoke = [], finger = null, said = '';
-function say(x, now, kind) {
-  const all = SAYINGS.filter(([from, to, when]) => clock >= from && clock < to && fits(when, kind)).map(s => s[3]), other = all.filter(s => s !== said);
+function say(x, now, kind, lines = SAYINGS) {
+  const all = lines.filter(([from, to, when]) => clock >= from && clock < to && fits(when, kind)).map(s => s[3]), other = all.filter(s => s !== said);
   said = pick(other.length ? other : all, Math.random());
   font(); const letters = [...said], wide = letters.map(c => ctx.measureText(c).width || 14), half = sum(wide) / 2;
   let left = Math.max(328 + half, Math.min(944 - half, isFinite(x) ? x : 636)) - half;
@@ -649,10 +651,95 @@ function rise(now) {
   }
   ctx.restore();
 }
+// --- a touch of a shop: it does something and its owner says something ---
+const LASTS = 3; // seconds
+/** What comes up over the roof after [a] seconds, drawn around 0,0. */
+function pop(x, y, a, draw) {
+  const up = 1 - Math.pow(1 - clamp(a / .35), 3), size = (.4 + .6 * up) * (1 + .18 * Math.sin(a * 13) * Math.exp(-a * 4)) * 1.5;
+  at(x, y + 16 * (1 - up), size, 1, () => { ctx.globalAlpha = clamp((LASTS - a) / .35); draw() });
+}
+/** A glass, [full] from 0 to 1. */
+function glassOf(color, full) { shape('rgba(235,245,250,.5)', -5, -8, 5, -8, 3.8, 8, -3.8, 8); const y = 7.4 - 14 * full, w = 3.8 + (8 - y) / 16 * 1.1; shape(color, -w, y, w, y, 3.6, 7.4, -3.6, 7.4); line('rgba(255,255,255,.7)', 1, -5, -8, -3.8, 8, 3.8, 8, 5, -8) }
+// From where to where it can be touched, what it does [a] seconds after that, and where its tables start.
+const SHOPS = {
+  bread: [-20, 46, (a, t) => { steam(13, -58, t, 6, .5 * clamp(LASTS - a)); pop(13, -62, a, () => { ctx.rotate(-.18); line('#6FB04A', 3, -8, -3, 8, -3); line('#D9924A', 7.5, -9, 0, 9, 0); for (const x of [-6, 0, 6]) line('#F6D29A', 1.5, x - 1.5, -2.2, x + 1.5, 1.4) }) }],
+  coffee: [-20, 46, a => pop(13, -64, a, () => { ctx.rotate(Math.sin(a * 24) * .16 * clamp(2 - a)); line('#E0352B', 1.4, 1, 3, 5, -13); glassOf('#8A5A34', .8); for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(-3.4 + i * 2.3, -3.6 + i % 2 * 3 + Math.sin(a * 24 + i * 2) * 1.3 * clamp(2 - a), 2.5, 2.5) } }), 66],
+  cane: [-20, 46, a => pop(11, -64, a, () => {
+    const in_ = clamp(a / 2), x = -22 + in_ * 20; if (in_ < 1) line('#B9C94A', 2.6, x, 0, -4, 0);
+    for (const y of [-4.6, 4.6]) { dot('#8C93A3', -6, y, 4.2); const b = a * 9 * Math.sign(y); line('#E6ECF0', 1.3, -6 - Math.cos(b) * 3, y - Math.sin(b) * 3, -6 + Math.cos(b) * 3, y + Math.sin(b) * 3) }
+    if (in_ < 1) line('#C9DB5A', 1.2, -1, 1, 6, -6 + in_); ctx.translate(9, 1); glassOf('#C2D65A', .15 + .75 * in_);
+  })],
+  noodles: [-22, 70, (a, t) => {
+    steam(44, -40, t * 1.6, 9, .6 * clamp(LASTS - a)); const p = clamp(a / 1.3); // the lid jumps off the pot
+    if (p < 1) at(44 + p * 5, -36 - Math.sin(p * Math.PI) * 34, 1, 1, () => { ctx.rotate(p * TAU); line('#E6ECF0', 2.6, -10, 0, 10, 0); dot('#8C93A3', 0, -2, 1.8) });
+    pop(14, -66, a, () => { for (let i = 0; i < 4; i++) line('#F0D27A', 1.6, -6 + i * 3.4, -1, -4.5 + i * 3.4, -4.5 - i % 2); for (const x of [-4, 1, 5]) dot('#6FB04A', x, -3.4, 1.3); dot('#C9682B', 3, -3.5, 1.8); shape('#F7F3EA', -10, -1.5, 10, -1.5, 5, 7, -5, 7); line('#C5281F', 1.2, -8, 1.2, 8, 1.2) });
+  }, 88],
+  skewers: [-36, 122, a => {
+    for (let i = 0; i < 9; i++) { const p = (a * 1.5 + i / 9) % 1; ctx.globalAlpha = clamp((LASTS - a) / .4); dot(i % 2 ? '#FFD98A' : '#F0A03A', 13 + (i - 4) * 5 * p, -25 - (16 + i % 3 * 7) * 4 * p * (1 - p), 1.7) } ctx.globalAlpha = 1;
+    pop(46, -70, a, () => { for (const r of [-1, 1]) { ctx.save(); ctx.translate(r * 7, 0); ctx.rotate(r * .3 + Math.sin(a * 6) * .08); line('#D9B97A', 1.3, 0, 11, 0, -10); [-7, -2, 3].forEach((y, i) => dot(['#E0913A', '#C9682B', '#F0B45A'][i], 0, y, 2.9)); ctx.restore() } });
+  }],
+  flowers: [-46, 33, a => {
+    for (let i = 0; i < 26; i++) { // mostly upwards, clear of the bunches
+      const way = -Math.PI * (hash(i) * 1.2 - .1), far = (44 + 34 * hash(i + 40)) * (1 - Math.exp(-a * 3));
+      ctx.globalAlpha = clamp((LASTS - a) / 1.2); ctx.fillStyle = ['#FF8FB8', '#FFD0DE', '#FFC93A', '#F0527E', '#C58BE8'][i % 5]; ctx.beginPath();
+      ctx.ellipse(8 + Math.cos(way) * far + Math.sin(a * 3 + i) * 4, -46 + Math.sin(way) * far * .8 + a * a * 6, 4.6, 2.5, a * 2.5 + i, 0, TAU); ctx.fill();
+    } ctx.globalAlpha = 1;
+  }],
+  lanterns: [-56, 58, (a, t) => {
+    LANTERNS.forEach(([x, y, size], i) => { if ((Math.floor(a * 7) + i) % 2) dot('rgba(255,240,170,' + (.5 * clamp(LASTS - a)).toFixed(3) + ')', x, y, size * 1.9) });
+    const go = clamp(a / .4) * clamp((LASTS - a) / .4); for (const s of [0, 2.1, 4.2]) { ctx.globalAlpha = go; ufo(9 + Math.cos(a * 4 + s) * 52, -58 + Math.sin(a * 4 + s) * 15 - go * 8, t) } ctx.globalAlpha = 1;
+  }],
+  takeaway: [-10, 74, a => pop(25, -80, a, () => {
+    const g = clamp((a - .3) / 1.1); shape('#5A3420', -6, -4, 6, -4, 4.4, 9, -4.4, 9); line('#FFF6E4', 4, -4.5, -5, 4.5, -5); for (const [x, y, r] of [[-3, -7, 3], [3, -7.4, 3.2], [0, -10, 3.4]]) dot('#FFF6E4', x, y, r * g);
+    [-4.6, -.5, 3.8].forEach((x, i) => line('#FFF6E4', 2.4, x, -4, x, -4 + (4 + i * 2) * g));
+  })],
+  sweeper: [-14, 32, a => { for (let i = 0; i < 12; i++) { const b = a * 4 + i * .9, r = 8 + i * 2.2; ctx.globalAlpha = clamp((LASTS - a) / .6) * clamp(a / .3); ctx.fillStyle = ['#C9A03A', '#8FA64A', '#B9683A'][i % 3]; ctx.beginPath(); ctx.ellipse(18 + Math.cos(b) * r, -6 - i * 3.4 * clamp(a / 1.2) + Math.sin(b) * 3, 3.4, 1.6, b, 0, TAU); ctx.fill() } ctx.globalAlpha = 1 }],
+  taichi: [-20, 20, a => { ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const p = a / LASTS * 1.6 - i * .3; if (p <= 0 || p >= 1) continue; ctx.strokeStyle = 'rgba(255,250,225,' + (.75 * (1 - p)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(0, -28, 12 + p * 34, 0, TAU); ctx.stroke() } }],
+  band: [-46, 46, (a, t) => { for (let i = 0; i < 12; i++) { const p = clamp(a / LASTS * 1.3 - i * .025), b = -Math.PI * (i + .5) / 12, x = Math.cos(b) * p * 84, y = -38 + Math.sin(b) * p * 60 + Math.sin(t * 6 + i) * 2; if (p >= 1) continue; ctx.globalAlpha = clamp((1 - p) * 2); dot(LEDS[i % 5], x, y, 3.2); line(LEDS[i % 5], 1.5, x + 2.7, y, x + 2.7, y - 11, x + 7, y - 8) } ctx.globalAlpha = 1 }],
+  dancers: [-44, 44, a => { for (let i = 0; i < 5; i++) { const b = Math.sin(a * 5 + i * 1.3) * 34; ctx.globalAlpha = .34 * clamp(a / .2) * clamp((LASTS - a) / .4); shape(LEDS[(i + Math.floor(a * 5)) % 5], -28 + i * 14, -72, b + i * 6 - 24, 2, b + i * 6 + 2, 2) } ctx.globalAlpha = 1 }],
+  toys: [-52, 34, a => { for (let i = 0; i < 8; i++) { const y = -62 - a * (24 + i % 4 * 9), x = 13 + (i - 3.5) * 5 * (1 + a * .5) + Math.sin(a * 2 + i) * 4; ctx.globalAlpha = clamp((LASTS - a) / 1.2); line('rgba(220,226,240,.6)', .7, x, y + 6, x - 1, y + 18); dot(LEDS[i % 5], x, y, 6.4); dot('rgba(255,255,255,.6)', x - 2, y - 2, 1.6) } ctx.globalAlpha = 1 }],
+};
+// As in SAYINGS: from, to, when, what. The last one is for whoever touches a third time.
+const TALK = {
+  bread: [[0, 24, '', 'Ổ đặc biệt, nhiều ớt không cưng?'], [0, 24, '', 'Bánh mới ra lò, giòn rụm nè'], [0, 24, '', 'Pa-tê nhà làm, ăn là ghiền'], [4, 9, '', 'Ăn sáng chưa? Làm ổ cho ấm bụng nha'], [18, 24, '', 'Ổ cuối ngày, thêm chả cho bạn đó'], [0, 24, 'r', 'Mưa vầy, ổ bánh nóng là hết sẩy'], [0, 24, '', 'Sờ hoài nguội hết bánh, mua đi chớ!']],
+  coffee: [[0, 24, '', 'Sữa đá như cũ hả?'], [0, 24, '', 'Ngồi đi, ghế nhựa mà êm lắm'], [0, 24, '', 'Đen đá hay bạc xỉu nè?'], [4, 9, '', 'Ly đầu ngày, uống vô tỉnh liền'], [13, 17, '', 'Buồn ngủ hả? Pha đậm cho nha'], [0, 24, 'r', 'Ngồi trong mái nè, mưa chưa tạnh đâu'], [0, 24, '', 'Lắc nữa là tan hết đá đó nha!']],
+  cane: [[0, 24, '', 'Thêm miếng tắc cho thơm nha'], [0, 24, '', 'Ép liền tay, mát tới ruột luôn'], [0, 24, '', 'Ít đá hay nhiều đá nè?'], [10, 16, 'c', 'Nắng gắt vầy phải làm một ly thôi'], [0, 24, 'r', 'Mưa thì uống ít đá nha'], [0, 24, '', 'Từ từ, máy ép không kịp nè!']],
+  noodles: [[0, 24, '', 'Tô này nhiều hành nè'], [0, 24, '', 'Hủ tiếu khô hay nước đây bạn?'], [0, 24, '', 'Nước lèo hầm từ trưa, ngọt xương lắm'], [21, 24, '', 'Khuya rồi, ăn tô cho ấm rồi về ngủ'], [0, 24, 'r', 'Mưa mà có tô nóng là nhất rồi'], [0, 24, '', 'Mở nắp hoài, bay hết mùi thơm rồi!']],
+  skewers: [[0, 24, '', 'Coi chừng nóng nha con'], [0, 24, '', 'Tương ớt hay tương đen nè?'], [0, 24, '', 'Cá viên, bò viên, lấy mấy xiên?'], [15, 18.5, 'f', 'Tan học rồi hả? Lại đây ăn nè'], [0, 24, 'r', 'Đứng sát vô dù kẻo ướt nha'], [0, 24, '', 'Chọc hoài, văng dầu bây giờ!']],
+  flowers: [[0, 24, '', 'Mua tặng ai, hay tặng mình?'], [0, 24, '', 'Hoa mới về sáng nay, tươi lắm'], [0, 24, '', 'Một bó nhỏ thôi cũng đủ vui rồi'], [0, 24, 'e', 'Cuối tuần, cắm bình hoa cho nhà vui'], [0, 24, 'r', 'Hoa gặp mưa còn tươi hơn đó'], [0, 24, '', 'Rụng hết cánh hoa của tui rồi!']],
+  lanterns: [[0, 24, '', 'Bay cao chưa kìa!'], [0, 24, '', 'Lồng đèn Hội An, sáng cả góc phố'], [0, 24, '', 'Bạn thích đèn sao hay đèn tròn?'], [0, 24, 'e', 'Tối cuối tuần, dắt tụi nhỏ ra chơi đi'], [0, 24, '', 'Bay nữa là lạc qua Thủ Thiêm luôn!']],
+  takeaway: [[0, 24, '', 'Mặn mặn vậy mới ghiền'], [0, 24, '', 'Khuấy đều lên rồi hẵng uống nha'], [0, 24, '', 'Lớp kem này đánh tay đó'], [4, 9, '', 'Mang đi hả? Có liền, khỏi trễ làm'], [19, 24, '', 'Tối rồi, pha nhạt cho dễ ngủ nha'], [0, 24, 'r', 'Đậy nắp kỹ rồi, khỏi lo mưa'], [0, 24, '', 'Kem tràn hết ly rồi nè!']],
+  sweeper: [[0, 24, '', 'Khuya vậy mà chưa ngủ hả bạn?'], [0, 24, '', 'Quét xong khúc này là phố sạch rồi'], [0, 24, '', 'Bỏ rác đúng chỗ là thương tui rồi đó'], [3, 5, '', 'Trời gần sáng, tui cũng sắp về'], [0, 24, '', 'Lá mới gom mà, bay hết trơn!']],
+  taichi: [[0, 24, '', 'Hít sâu… thở ra… chậm thôi'], [0, 24, '', 'Vai thả lỏng, lưng thẳng nha'], [0, 24, '', 'Sáng nào cũng tập, khỏe re'], [0, 24, '', 'Tịnh tâm, đừng chọc nữa nha!']],
+  band: [[0, 24, '', 'Bài này tặng riêng bạn đó!'], [0, 24, '', 'Muốn nghe bài gì, nói đi nè'], [0, 24, '', 'Hát chung với tụi mình đi!'], [0, 24, '', 'Yêu cầu dữ vậy, cho nghỉ hơi chút!']],
+  dancers: [[0, 24, '', 'Lên nhạc! Vô đây nhảy luôn'], [0, 24, '', 'Năm, sáu, bảy, tám!'], [0, 24, '', 'Vỗ tay cái coi nào!'], [0, 24, '', 'Xoay nữa là chóng mặt thiệt đó!']],
+  toys: [[0, 24, '', 'Bong bóng nè, màu nào cũng có'], [0, 24, '', 'Bắn lên cao, xoay tít luôn nha'], [0, 24, '', 'Mua cho bé nhà mình một cái đi'], [0, 24, '', 'Bay hết bong bóng của tui rồi!']],
+};
+let touched = null;
+/** The shop under the finger, or next to it: the shops are small and a finger is not. */
+function shopAt(x, y, kind) {
+  if (y < 506) return;
+  let best, least = 9;
+  for (const [left, , who, guests] of settled(kind)) {
+    const [from, to, , tables] = SHOPS[who], a = left + from * .94, b = left + (guests && tables ? tables + Math.ceil(guests / 2) * 56 - 15 : to) * .94, off = Math.abs(x - (a + b) / 2), half = (b - a) / 2;
+    if (off <= half + 24 && off / half < least) { least = off / half; best = { who, x: left } }
+  }
+  return best;
+}
+/** Every third touch in a row gets the last sentence. */
+function visit(shop, x, now, kind) {
+  const again = touched && touched.who === shop.who && touched.x === shop.x && now - touched.now < 8 ? touched.times + 1 : 1, lines = TALK[shop.who];
+  touched = { ...shop, now, times: again };
+  say(x, now, kind, again % 3 ? lines.slice(0, -1) : lines.slice(-1));
+}
+
 /** Where card.py has something of its own to touch: the weather, the hours when they are out, and the events. */
 const taken = (x, y) => x > 630 && y < 122 || x > 316 && (y > 262 && y < 506 || host('rear_open', 0) && y > 156 && y < 260);
-canvas.addEventListener('pointerdown', e => { if (taken(e.clientX, e.clientY)) return; finger = [e.clientX, e.clientY]; say(e.clientX, Date.now() / 1000, host('sky_kind', 0)) });
-canvas.addEventListener('pointermove', e => { if (finger && Math.hypot(e.clientX - finger[0], e.clientY - finger[1]) > 24) { finger = null; hush(Date.now() / 1000) } }); // a swipe
+canvas.addEventListener('pointerdown', e => {
+  if (taken(e.clientX, e.clientY)) return; finger = [e.clientX, e.clientY];
+  const now = Date.now() / 1000, kind = host('sky_kind', 0), shop = shopAt(e.clientX, e.clientY, kind); if (shop) visit(shop, e.clientX, now, kind); else { const low = LOW[host('rear_low', 0) - 1]; say(e.clientX, now, kind, low && !low.some(l => l[3] === said) ? low : SAYINGS) }
+});
+canvas.addEventListener('pointermove', e => { if (finger && Math.hypot(e.clientX - finger[0], e.clientY - finger[1]) > 24) { finger = touched = null; hush(Date.now() / 1000) } }); // a swipe
 
 function frame(ms) {
   const seconds = (ms === undefined ? Date.now() : ms) / 1000, t = seconds % 86400, turn = host('sky_turn', 12), kind = host('sky_kind', 0), weekday = host('sky_weekday', 2);
@@ -664,7 +751,10 @@ function frame(ms) {
   if (kind < 3 && turn > 5.4 && turn < 18.2) birds(t);
   const wet = kind === 3 || kind === 4, hard = POUR[host('sky_type', -1)] || (kind === 4 ? .9 : .6); if (wet) splashes(t, Math.round(12 + 60 * hard));
   const party = festive(kind); if (party) walk(seconds, kind); // behind the backs of the audience
-  for (const [x, draw] of settled(kind)) at(x, party ? WALK + 4 : WALK, .94, 1, () => draw(t));
+  for (const [x, draw, who] of settled(kind)) {
+    const a = touched && touched.who === who && touched.x === x ? seconds - touched.now : LASTS; // it shakes a little under the finger
+    at(x, party ? WALK + 4 : WALK, .94 * (1 + .07 * Math.sin(a * 18) * Math.exp(-a * 6)), 1, () => { draw(t); if (a < LASTS) SHOPS[who][2](a, t) });
+  }
   if (!party) walk(seconds, kind);
   drive(seconds, kind);
   if (wet) rain(t, hard, kind === 4);

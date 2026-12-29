@@ -34,6 +34,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.rear_access).setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        findViewById<Button>(R.id.bluetooth).setOnClickListener {
+            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 2)
+        }
         if (savedInstanceState == null && !canReadCalendar(this)) askPermissions()
     }
 
@@ -70,6 +73,7 @@ class MainActivity : Activity() {
         val rearAccess = getSystemService(NotificationManager::class.java)
             .isNotificationListenerAccessGranted(RearListener.component(this))
         findViewById<View>(R.id.rear_access).visibility = if (rearAccess) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.bluetooth).visibility = if (canUseBluetooth(this)) View.GONE else View.VISIBLE
         val preview = findViewById<TextView>(R.id.preview)
         if (!ready) preview.setText(R.string.need_permission)
         thread {

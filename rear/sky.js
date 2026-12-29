@@ -94,6 +94,10 @@ save('sun',sprite(84,84,x=>{x.fillStyle='#FFE0A8';x.beginPath();x.arc(42,42,41,0
 save('moon',sprite(300,300,x=>{const m=sprite(300,300,y=>{y.fillStyle='#F2F5FF';y.beginPath();y.arc(150,150,34,0,7);y.fill();y.globalCompositeOperation='destination-out';y.beginPath();y.arc(166,138,30,0,7);y.fill()});x.drawImage(glow('#DDE6FF',.38,.12),0,0);x.drawImage(m,0,0)}));
 save('glint',sprite(160,290,x=>{const r=rng(5);for(let i=0;i<34;i++){const w=(10+i*2.1)*(.5+r());x.fillStyle=`rgba(255,240,210,${.36-i*.009})`;x.fillRect(80-w/2+(r()-.5)*14,4+i*8,w,2.4)}}));
 save('bolt',sprite(300,220,x=>{const g=x.createRadialGradient(150,70,0,150,70,150);g.addColorStop(0,'rgba(190,200,255,.5)');g.addColorStop(1,'rgba(190,200,255,0)');x.fillStyle=g;x.fillRect(0,0,300,220);x.shadowColor='#BFD0FF';x.shadowBlur=20;x.strokeStyle='#F1F4FF';x.lineWidth=3.2;x.beginPath();x.moveTo(102,0);[[116,14],[107,24],[128,38],[122,47],[150,65]].forEach(a=>x.lineTo(...a));x.stroke()}));
+// a pair of wireless earbuds, for the battery of headphones
+save('buds',sprite(120,120,x=>{for(const side of[-1,1]){x.save();x.translate(60,60);x.scale(side,1);x.translate(8,0);x.rotate(.1);x.lineCap='round';const g=x.createLinearGradient(8,0,52,0);g.addColorStop(0,'#FFFFFF');g.addColorStop(1,'#C3CEE8');x.shadowColor='rgba(8,12,44,.6)';x.shadowBlur=9;
+ x.fillStyle='#5B6CFF';x.beginPath();x.ellipse(7,-29,10,13,-.5,0,7);x.fill();x.strokeStyle=x.fillStyle=g;x.lineWidth=18;x.beginPath();x.moveTo(36,-22);x.lineTo(36,42);x.stroke();x.beginPath();x.ellipse(27,-28,21,22,0,0,7);x.fill();
+ x.shadowBlur=0;x.strokeStyle='#5B6CFF';x.lineWidth=5;x.beginPath();x.moveTo(36,20);x.lineTo(36,36);x.stroke();x.fillStyle='rgba(255,255,255,.75)';x.beginPath();x.ellipse(24,-37,8,5,-.4,0,7);x.fill();x.restore()}}));
 // the light of the river behind the events, for their glass: red, green and blue of each picture
 out.push('river '+btoa(String.fromCharCode(...river.flat())));
 document.body.textContent=out.join('\n');
