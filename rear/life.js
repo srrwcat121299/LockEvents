@@ -733,8 +733,8 @@ function visit(shop, x, now, kind) {
   say(x, now, kind, again % 3 ? lines.slice(0, -1) : lines.slice(-1));
 }
 
-/** Where card.py has something of its own to touch: the weather, the hours when they are out, and the events. */
-const taken = (x, y) => x > 630 && y < 122 || x > 316 && (y > 262 && y < 506 || host('rear_open', 0) && y > 156 && y < 260);
+/** Where card.py has something of its own to touch: the weather, the hours when they are out, the events, and an order that is open. */
+const taken = (x, y) => x > 630 && y < 122 || x > 316 && (y > 262 && y < 506 || (host('rear_open', 0) || host('rear_show', 0)) && y > 156 && y < 260);
 canvas.addEventListener('pointerdown', e => {
   if (taken(e.clientX, e.clientY)) return; finger = [e.clientX, e.clientY];
   const now = Date.now() / 1000, kind = host('sky_kind', 0), shop = shopAt(e.clientX, e.clientY, kind); if (shop) visit(shop, e.clientX, now, kind); else { const low = LOW[host('rear_low', 0) - 1]; say(e.clientX, now, kind, low && !low.some(l => l[3] === said) ? low : SAYINGS) }

@@ -24,6 +24,7 @@ TMP = "/data/local/tmp/rear-card.zip"
 LEFT, RIGHT = 328, 944  # the camera is left of 296, on a screen of 976 x 596
 ROWS = 10  # as many events as Rear.kt sends
 DEVICES = 2  # and Bluetooth devices
+ORDERS = 4  # and orders on their way, which stand before the events
 CENTRE, STEP, CARD_HEIGHT = 384, 82, 84  # of the wheel of events; open water and the quay are below
 HAS_WEATHER = "((#daily_info_count } 0) ** (#hourly_info_count } 0))"  # in MAML } is >, { is <, ** is and
 
@@ -49,6 +50,13 @@ def spring(ms, soft=75, speed="0"):
             f"ifelse(({ms} }} {over}),0,(({speed} * max(0,{ms})) * {left}))")
 
 
+def bounce(ms, pace=0.0125, damping=0.68):
+    """As spring(), but it goes a little too far and comes back, as the Dynamic Island does when it opens."""
+    own = pace * (1 - damping ** 2) ** .5
+    return (f"ifelse(({ms} }} 1000),0,(pow(2.71828,(- ({pace * damping:.5f} * {ms}))) * "
+            f"(sin((({own:.5f} * {ms}) + 1.5708)) + ({pace * damping / own:.4f} * sin(({own:.5f} * {ms}))))))")
+
+
 def glass(w, h, radius, fill, edge, weight, more=""):
     """Glass that takes the colour of the river behind it, see river(). [fill] and [edge] are how much of it there is from the
     top to the bottom, 0 to 255: the light comes from above, so the edge shines there and gets lost further down.
@@ -58,6 +66,14 @@ def glass(w, h, radius, fill, edge, weight, more=""):
         return f'<{tag}Shaders><LinearGradient x="0" y="0" x1="0" y1="{h}" tile="clamp">{stops}</LinearGradient></{tag}Shaders>'
     return (f'<Rectangle x="0" y="0" w="{w}" h="{h}" cornerRadiusExp="{radius}" weight="{px(weight)}" strokeAlign="center" {more}>'
             + shader("Fill", "glass", zip((0, 1), fill)) + shader("Stroke", "edge", zip((0, .55, 1), edge)) + "</Rectangle>\n")
+
+
+def tint(w, h, radius, i, reach, strength, more=""):
+    """The colour of the app of order [i], strongest in the corners at the left and gone at [reach] of the width."""
+    stops = "".join(f'<GradientStop color="argb({a},#rear_red_{i},#rear_green_{i},#rear_blue_{i})" position="{at}"/>'
+                    for at, a in ((0, strength), (reach * .3, round(strength * .62)), (reach, 0), (1, 0)))
+    return (f'<Rectangle x="0" y="0" w="{w}" h="{h}" cornerRadiusExp="{radius}" {more}><FillShaders>'
+            f'<LinearGradient x="0" y="0" x1="{w}" y1="0" tile="clamp">{stops}</LinearGradient></FillShaders></Rectangle>\n')
 
 
 def button(name, x, y, w, h, more="", **actions):
@@ -85,10 +101,17 @@ def weather():
                 f'x="{px(x - 30)}" y="{px(212)}" w="{px(44)}" h="{px(44)}" align="center"/>\n')
         out += text(x, 245, 30, f"@show_hourly_temperature_{i + 1}_mvyBYpJN") + "</Group>\n"
     out += "</Group>\n"
-    turn = let("rear_fan_from", "#rear_fan") + let("rear_open", "(1 - #rear_open)") + let("rear_open_at", "#time_sys")
+    turn = CLOSE_ORDER + let("rear_fan_from", "#rear_fan") + let("rear_open", "(1 - #rear_open)") + let("rear_open_at", "#time_sys")
     out += button("rear_now", 620, 0, 332, 116, up=turn)
     out += button("rear_hours", LEFT, 160, RIGHT - LEFT, 98, 'visibility="#rear_open"', up=turn)
     return f'    <Layer frameRate="-1">\n<Group visibility="{HAS_WEATHER}">\n{out}</Group>\n    </Layer>\n'
+
+
+# The order that is open goes back into its card, and the wheel to that card, if it has gone home meanwhile.
+CLOSE_ORDER = "".join(let(name, exp, 'condition="#rear_show"') for name, exp in (
+    ("rear_show_from", "#rear_shown"), ("rear_show_at", "#time_sys"), ("rear_start", "#rear_pos"),
+    ("rear_target", "round((#rear_pos + #rear_away_shown))"), ("rear_soft", "180"), ("rear_speed", "0"), ("rear_let_go", "#time_sys"),
+    ("rear_show", "0")))
 
 
 # After a touch of the sky, unless it became a swipe, the row of the date is hidden while the sentence of life.js stands there.
@@ -99,7 +122,7 @@ BESIDE_SMOKE = (f"ifelse(((#touch_begin_time == #rear_said) ** ({SWIPED} }} ((57
 # Not on the weather, the hours when they are out or the events: as in life.js.
 SKY_TOUCHED = ("(! (((#touch_begin_x } (630 * #rk)) ** (#touch_begin_y { (122 * #rk))) || ((#touch_begin_x } (316 * #rk)) ** "
                "(((#touch_begin_y } (262 * #rk)) ** (#touch_begin_y { (506 * #rk))) || "
-               "((#rear_open ** (#touch_begin_y } (156 * #rk))) ** (#touch_begin_y { (260 * #rk)))))))")
+               "(((#rear_open || #rear_show) ** (#touch_begin_y } (156 * #rk))) ** (#touch_begin_y { (260 * #rk)))))))")
 
 
 # The events lie on clear glass, so that the river shows through: their words need a shadow to stand out.
@@ -133,7 +156,9 @@ def clock_apps():
 def events():
     """A wheel that shows three: the event in the middle is large and clear, the ones above and below it are smaller and paler,
     and all end on one line at the right. A swipe turns it as far as its strength carries, by one event at least, and a touch brings another event to the middle. After ten seconds it goes back to the next event."""
-    out = ""
+    # An order that opens takes the place of the wheel, which steps back a little.
+    out = (f'<Group w="{px(976)}" h="{px(596)}" pivotX="{px((LEFT + RIGHT) / 2)}" pivotY="{px(CENTRE)}" scaleX="(1 - (0.06 * #rear_shown))" '
+           f'scaleY="(1 - (0.06 * #rear_shown))" alpha="(255 * max(0,(1 - (1.8 * #rear_shown))))">\n')
     for i in range(ROWS):
         away = f"abs(#rear_away_{i})"
         # As in the list of app cards of the rear screen: a card sinks into the depth, slowly at first, and pales on the way.
@@ -148,17 +173,20 @@ def events():
                 f'visibility="((#rear_event_count }} {i}) ** ({away} {{ 1.5))">\n')
         out += glass(px(w), px(CARD_HEIGHT), px(27), (41, 13), (30, 6, 11), 4)
         out += glass(px(w), px(CARD_HEIGHT), px(27), (87, 36), (64, 16, 28), 1, f'alpha="(255 * max(0,(1 - #rear_deep_{i})))"')
+        if i < ORDERS:
+            out += tint(px(w), px(CARD_HEIGHT), px(27), i, .3, 235, f'visibility="(#rear_order_count }} {i})"')
         out += text(56, mid - 11, 19, f"@rear_day[{i}]", f'align="center" alpha="225" {SHADOW}')
         out += text(56, mid + 23, 32, f"@rear_date[{i}]", f'align="center" {SHADOW}')
         out += (f'<Rectangle x="{px(102)}" y="{px(mid - 8)}" w="{px(16)}" h="{px(16)}" cornerRadiusExp="{px(8)}" '
-                f'fillColor="@rear_color_{i}" visibility="(! strIsEmpty(@rear_day[{i}]))"/>\n')
+                f'fillColor="@rear_color_{i}" visibility="((! strIsEmpty(@rear_day[{i}])) ** (#rear_order_count {{= {i}))"/>\n')
         out += text(f"(({w} - (22 / {size})) * #rk)", mid + 10, 26, f"@rear_when[{i}]", f'name="rear_when_{i}" align="right" alpha="230" {SHADOW}')
         out += text(title_x, mid + 12, 34, f"@rear_title[{i}]",
                     f'{SHADOW} ellipsis="true" w="((({w - 50} * #rk) - {title_x}) - #rear_when_{i}.text_width)"')
         out += "</Group>\n"
+    out += "</Group>\n" + "".join(order(i) for i in range(ORDERS))
     # A finger stops a wheel that still has far to go; quick swipes one after the other add up.
     # While the finger is on the wheel, Xiaomi's launcher may not take the swipe for one between its cards.
-    down = let("rear_speed", "0") + let("rear_last", "#rear_pos") + let("rear_last_at", "#time_sys") + let(
+    down = let("rear_still", "((#time_sys - #rear_let_go) } (5 * #rear_soft))") + let("rear_speed", "0") + let("rear_last", "#rear_pos") + let("rear_last_at", "#time_sys") + let(
         "rear_page", "round(ifelse(((#time_sys - #rear_let_go) { 10000),max((#rear_pos - 1),min((#rear_pos + 1),#rear_target)),#rear_pos))") + let("rear_base", "#rear_pos") + let("rear_grab", "1") + let("intercept_sys_touch", "1")
     row = f"((#touch_y / #rk) - {CENTRE})"
     tapped = f"(#rear_page + ifelse(({row} {{ (- 46)),(- 1),ifelse(({row} }} 46),1,0)))"
@@ -170,7 +198,60 @@ def events():
           # No faster than it can stop at the target.
           + let("rear_speed", f"max((- {FASTEST}),min({FASTEST},#rear_speed))")
           + let("rear_let_go", "#time_sys") + let("rear_grab", "0") + let("intercept_sys_touch", "0"))
-    return out + button("rear_wheel", 316, 262, 640, 244, down=down, up=up, cancel=up)
+    # A touch opens an order, but not one that only stopped the wheel.
+    hit = f"(({SWIPED} {{ ((256 * #rk) * #rk)) ** #rear_still)"
+    opens = let("rear_hit", f"ifelse({hit},ifelse((#rear_event_count }} 2),({tapped} - (floor(({tapped} / #rear_event_count)) * #rear_event_count)),{tapped}),(- 1))")
+    opens += "".join(let(name, exp, 'condition="((#rear_hit }= 0) ** (#rear_hit { #rear_order_count))"') for name, exp in (
+        ("rear_show_from", "#rear_shown"), ("rear_show_at", "#time_sys"), ("rear_show_index", "#rear_hit"), ("rear_show", "1"),
+        ("rear_fan_from", "#rear_fan"), ("rear_open_at", "ifelse(#rear_open,#time_sys,#rear_open_at)"), ("rear_open", "0")))
+    return out + button("rear_wheel", 316, 262, 640, 244, 'visibility="(! #rear_show)"', down=down, up=opens + up, cancel=up) + button(
+        "rear_order_open", 316, 160, 640, 350, 'visibility="#rear_show"', up=CLOSE_ORDER)
+
+
+def order(i):
+    """Order [i], open: its card grows out of its place in the wheel into a dark panel, as the Dynamic Island does. The sides
+    draw in for a moment before all of it swells, a little too far; then the words come, one row after the other. What the
+    notification did not tell has no row, and the panel is lower."""
+    grown, w = "#rear_shown", RIGHT - LEFT
+    has = lambda name: f"(! strIsEmpty(@rear_{name}[{i}]))"
+    facts = (("Tài xế", "driver"), ("Biển số", "plate"), ("Chủ nhóm", "host"))
+    first = f"(150 + (32 * {has('more')}))"  # where the notes end
+    full = f"(({first} + 28) + (40 * (({has('driver')} + {has('plate')}) + {has('host')})))"
+    width = f"(({w} + (16 * {grown})) - (2 * #rear_pinch))"
+    height = f"({CARD_HEIGHT} + (({full} - {CARD_HEIGHT}) * {grown}))"
+    card = f"({CENTRE} + (165 * sin((0.52 * max((- 1),min(1,#rear_away_{i}))))))"
+    centre = f"({card} + ((340 - {card}) * {grown}))"
+    radius = f"((27 + (13 * {grown})) * #rk)"
+    wide, high = f"({width} * #rk)", f"({height} * #rk)"
+    out = (f'<Group x="(((({LEFT} - (8 * {grown})) + #rear_pinch)) * #rk)" y="(({centre} - ({height} / 2)) * #rk)" w="{wide}" h="{high}" '
+           f'alpha="(255 * max(0,min(1,(6 * {grown}))))" visibility="(((#rear_show_index == {i}) ** (#rear_order_count }} {i})) ** ({grown} }} 0.002))">\n')
+    out += (f'<Rectangle x="0" y="0" w="{wide}" h="{high}" cornerRadiusExp="{radius}" fillColor="#0B0E1A" '
+            f'alpha="(232 * max(0,min(1,(2 * {grown}))))"/>\n')
+    out += tint(wide, high, radius, i, .55, 120) + glass(wide, high, radius, (16, 4), (90, 30, 40), 1.5)
+
+    def words(step, bottom, inner):
+        """They fade in, and rise by a few pixels, but not before the panel reaches to their baseline [bottom]."""
+        here = f"(max(0,min(1,(({grown} - {0.42 + .08 * step:g}) * 4))) * max(0,min(1,((({height} - {bottom}) - 6) / 12))))"
+        return f'<Group y="{px(f"(14 * (1 - {here}))")}" alpha="(255 * {here})">\n{inner}</Group>\n'
+
+    line = lambda y, size: f"(({y} - {1.05 * size:g}) * #rk)"  # as in text(), for a baseline that is an expression
+    right = f"(({width} - 30) * #rk)"
+    known = has("arrives")
+    out += words(0, 50, text(30, 50, 28, f"@rear_order[{i}]")
+                 + text(right, 50, 28, f"@rear_when[{i}]", f'align="right" alpha="225" visibility="{known}"'))
+    # Without a time the state is the news.
+    out += words(1, f"({first} - 6)", text(30, 106, 46, f"ifelse({known},@rear_arrives[{i}],@rear_when[{i}])")
+                 + text(30, 144, 23, f"@rear_note[{i}]", f'alpha="190" ellipsis="true" w="{px(w - 60)}"')
+                 + text(30, 176, 23, f"@rear_more[{i}]", f'alpha="190" ellipsis="true" w="{px(w - 60)}" visibility="{has("more")}"'))
+    before = "0"
+    for step, (label, name) in enumerate(facts, 2):
+        y = f"(({first} + 40) + (40 * {before}))"
+        fact = (f'<Text x="{px(30)}" y="{line(y, 23)}" size="{px(23)}" textExp="\'{label}\'" fontFamily="mipro-demibold" color="#ffffff" enableClip="false" alpha="150"/>\n'
+                f'<Text x="{right}" y="{line(y, 29)}" size="{px(29)}" textExp="@rear_{name}[{i}]" fontFamily="mipro-demibold" color="#ffffff" '
+                f'enableClip="false" align="right" ellipsis="true" w="{px(420)}"/>\n')
+        out += words(step, y, f'<Group visibility="{has(name)}">\n{fact}</Group>\n')
+        before = f"({before} + {has(name)})"
+    return out + "</Group>\n"
 
 
 def clock_apps_events():
@@ -193,12 +274,12 @@ RATE = "(60 + (140 * #rear_moving))"
 PULLED = "((#touch_begin_y - #touch_y) / (250 * #rk))"
 VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n' + "".join(
     f'  <Var name="rear_{name}" size="{size}" type="string[]" const="true"/>\n'
-    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, app=5, device=DEVICES, device_color=DEVICES, device_icon=DEVICES, device_low=DEVICES).items()
+    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, order=ROWS, driver=ROWS, plate=ROWS, host=ROWS, arrives=ROWS, note=ROWS, more=ROWS, red=ROWS, green=ROWS, blue=ROWS, app=5, device=DEVICES, device_color=DEVICES, device_icon=DEVICES, device_low=DEVICES).items()
 ) + "".join(
     f'  <Var name="rear_{name}_count" type="number" expression="0" const="true"/>\n' for name in ("event", "app", "device")
 ) + "".join(  # what the finger has done, for the expressions below
     f'  <Var name="{name}" type="number" expression="{value}" const="true"/>\n' for name, value in dict(
-        rear_said=0, rear_quiet=1, rear_open=0, rear_open_at=0, rear_grab=0, rear_base=0, rear_page=0, rear_start=0, rear_target=0, rear_let_go=0, rear_fan_from=0, rear_speed=0, rear_soft=180, rear_last=0, rear_last_at=0, intercept_sys_touch=0).items()
+        rear_said=0, rear_quiet=1, rear_open=0, rear_open_at=0, rear_grab=0, rear_base=0, rear_page=0, rear_start=0, rear_target=0, rear_let_go=0, rear_fan_from=0, rear_speed=0, rear_soft=180, rear_last=0, rear_last_at=0, rear_still=1, rear_hit=0, rear_show=0, rear_show_at=0, rear_show_from=0, rear_show_index=0, intercept_sys_touch=0).items()
 ) + f"""  <Var name="rear_watch_touch" expression="#touch_begin_time" threshold="1">
     <Trigger>
       {let("rear_quiet", f"ifelse({SKY_TOUCHED},ifelse(((#touch_begin_time - #rear_said) {{ 5600),0,1),#rear_quiet)")}
@@ -209,6 +290,10 @@ VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n
     app_room="(5 - min(3,(#rear_device_count * 2)))",
     low="ifelse((#rear_device_count } 0),num(@rear_device_low[0]),0)",  # the emptiest comes first
     fan=f"(#rear_open + ((#rear_fan_from - #rear_open) * {spring('(#time_sys - #rear_open_at)', 85)[0]}))",
+    order_count=" + ".join("(" * (i == 0) * (ORDERS - 1) + f"(! strIsEmpty(@rear_order[{i}]))" + ")" * (i > 0) for i in range(ORDERS)),
+    # How far an order is open: it swells when it opens and goes back without a swing.
+    shown=f"ifelse(#rear_show,(1 + ((#rear_show_from - 1) * {bounce('(#time_sys - #rear_show_at)')})),(#rear_show_from * {spring('(#time_sys - #rear_show_at)', 58)[0]}))",
+    pinch="ifelse(#rear_show,(15 * sin((3.1416 * max(0,min(1,((#time_sys - #rear_show_at) / 240)))))),0)",
     # Three events or more go round and round; two have a first and a last one.
     home="ifelse((#rear_event_count } 2),(floor(((#rear_target / #rear_event_count) + 0.5)) * #rear_event_count),0)",
     pulled=f"(#rear_base + {PULLED})",
@@ -216,7 +301,7 @@ VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n
         f"((#rear_home + ((#rear_target - #rear_home) * {spring('((#time_sys - #rear_let_go) - 10000)', calm('(#rear_target - #rear_home)'))[0]})) + "
         f"(((#rear_start - #rear_target) * {LANDING[0]}) + {LANDING[1]})))",
     # The rear screen shows 120 pictures a second, Xiaomi's card draws 60: enough but for these movements.
-    moving=f"(((#rear_grab == 1) || ((#time_sys - #rear_open_at) {{ 1100)) || (((#time_sys - #rear_let_go) {{ (12 * #rear_soft)) || "
+    moving=f"(((#rear_grab == 1) || ((#time_sys - max(#rear_open_at,#rear_show_at)) {{ 1100)) || (((#time_sys - #rear_let_go) {{ (12 * #rear_soft)) || "
            f"(((#time_sys - #rear_let_go) }} 9900) ** ((#time_sys - #rear_let_go) {{ {10000 + 12 * CALMEST}))))",
 ).items()) + f"""  <Var name="rear_finger" expression="(#rear_grab * #time_sys)" threshold="1">
     <Trigger>
@@ -235,6 +320,9 @@ VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n
     f'  <Var name="rear_away_{i}" type="number" expression="ifelse((#rear_event_count }} 2),((#rear_ahead_{i} - '
     f'(floor((#rear_ahead_{i} / #rear_event_count)) * #rear_event_count)) - (#rear_event_count / 2)),({i} - #rear_pos))"/>\n'
     f'  <Var name="rear_deep_{i}" type="number" expression="(abs(#rear_away_{i}) * (1 - pow((1 - min(1,abs(#rear_away_{i}))),3)))"/>\n' for i in range(ROWS)
+) + '  <Var name="rear_away_shown" type="number" expression="' + " + ".join(
+    "(" * (i == 0) * (ORDERS - 1) + f"((#rear_show_index == {i}) * #rear_away_{i})" + ")" * (i > 0) for i in range(ORDERS)) + '"/>\n' + "".join(
+    f'  <Var name="rear_{c}_{i}" type="number" expression="ifelse((#rear_order_count }} {i}),num(@rear_{c}[{i}]),0)"/>\n' for i in range(ORDERS) for c in ("red", "green", "blue")
 ) + "".join(f'  <Var name="rear_color_{i}" type="string" expression="@rear_color[{i}]"/>\n' for i in range(ROWS)
 ) + "".join(f'  <Var name="rear_device_color_{i}" type="string" expression="@rear_device_color[{i}]"/>\n' for i in range(DEVICES))
 
@@ -345,7 +433,7 @@ def life():
     script = (HERE / "life.js").read_text("utf8")
     assert "]]>" not in script
     return ('  <JsCanvas name="rear_life" x="0" y="0" w="#view_width" h="#view_height" frameRate="60" aodRefresh="minute" '
-            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_type", "sky_now", "sky_weekday", "rear_open", "rear_low"))
+            'aodEnterHold="800">\n' + "".join(f'    <HostVar name="{v}" type="number"/>\n' for v in ("sky_turn", "sky_kind", "sky_type", "sky_now", "sky_weekday", "rear_open", "rear_show", "rear_low"))
             + f"    <Script><![CDATA[\n{script}]]></Script>\n  </JsCanvas>\n")
 
 
@@ -397,7 +485,8 @@ def binder(name, count, columns):
 
 
 BINDERS = binder("events", "rear_event_count", dict(
-    day="rear_day", date="rear_date", color="rear_color", title="rear_title", when_text="rear_when",
+    day="rear_day", date="rear_date", color="rear_color", title="rear_title", when_text="rear_when", app="rear_order",
+    **{name: f"rear_{name}" for name in ("driver", "plate", "host", "arrives", "note", "more", "red", "green", "blue")},
 )) + binder("apps", "rear_app_count", dict(icon="rear_app")) + binder("devices", "rear_device_count", dict(
     icon="rear_device_icon", text="rear_device", color="rear_device_color", low="rear_device_low"))
 
@@ -452,8 +541,9 @@ def patch(xml):
     assert xml.count('rate="60"', start, end) == 2
     xml = xml[:start] + xml[start:end].replace('rate="60"', f'rate="{RATE}"') + xml[end:]
 
-    # When the screen goes dark, the hours go in and the wheel is back at the next event.
-    rest = let("rear_open", "0") + let("rear_open_at", "0") + let("rear_let_go", "0") + let("rear_grab", "0")
+    # When the screen goes dark, the hours and an open order go in and the wheel is back at the next event.
+    rest = let("rear_open", "0") + let("rear_open_at", "0") + let("rear_let_go", "0") + let("rear_grab", "0") + "".join(
+        let(f"rear_show{part}", "0") for part in ("", "_at", "_from"))
     xml = replace(xml, "  <ExternalCommands>\n", "  <ExternalCommands>\n" + "".join(
         f'    <Trigger action="{action}">{rest}</Trigger>\n' for action in ("enterAod", "pause")))
 

@@ -17,9 +17,24 @@ class DeliveryTest {
         val order = one("Đơn hàng đang được giao", "Tài xế Nguyễn Văn Tuấn • 59X1-234.56", "Dự kiến 10 - 12 phút", "Đơn nhóm của Lan Anh")!!
         assertEquals("Đang giao", order.status)
         assertEquals("Nguyễn Văn Tuấn", order.driver)
-        assertEquals("59X1-234.56 · Tuấn", order.line)
+        assertEquals("59X1-234.56", order.line)
         assertEquals("Lan Anh", order.host)
         assertEquals("12'", order.eta(now))
+        assertEquals("còn 12 phút", order.arrives(now))
+        assertNull(order.more)
+    }
+
+    @Test fun `keeps one more line that says something else`() {
+        val order = one("Đang giao", "Tài xế Minh", "Cơm Tấm Ba Ghiền", "Dự kiến 18:45")!!
+        assertEquals("Cơm Tấm Ba Ghiền", order.more)
+        assertEquals("lúc 18:45", order.arrives(now))
+    }
+
+    @Test fun `orders keep their places whoever has news`() {
+        fun apps(grabAgo: Int, beAgo: Int) =
+            deliveries(listOf(posted("Đang giao", ago = grabAgo), posted("Đang giao", app = be, ago = beAgo)), now).map { it.app }
+        assertEquals(listOf(grab, be), apps(1, 5))
+        assertEquals(listOf(grab, be), apps(5, 1))
     }
 
     @Test fun `minutes count down from the post, and vanish when over`() {

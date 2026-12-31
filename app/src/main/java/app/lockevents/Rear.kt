@@ -40,6 +40,16 @@ private val READERS = setOf("com.xiaomi.subscreencenter", "com.android.shell")
 /** The card has room for this many events: ROWS in rear/card.py. */
 private const val ROWS = 10
 
+/** And for this many orders on their way: ORDERS in rear/card.py. */
+private const val ORDERS = 4
+
+/** From "app" on they are for an order only, and empty in an event. The card mixes its glass from red, green and blue. */
+private val EVENT_COLUMNS = arrayOf(
+    "day", "date", "color", "title", "when_text", "app", "driver", "plate", "host", "arrives", "note", "more", "red", "green", "blue",
+)
+
+private fun MatrixCursor.add(vararg values: String) = addRow(values.toList() + List(EVENT_COLUMNS.size - values.size) { "" })
+
 /** Feeds the rear screen card that rear/card.py builds. The card asks again every minute while it is lit. */
 class RearProvider : ContentProvider() {
     override fun onCreate(): Boolean {
@@ -64,22 +74,25 @@ class RearProvider : ContentProvider() {
         }.apply { setNotificationUri(context.contentResolver, uri) }
     }
 
-    /** The orders on their way stand before the events, as rows of the same kind: the card needs no change for them. */
+    /** The orders on their way stand before the events, as rows of the same kind. A touch opens one on the card, with all that is known. */
     private fun deliveries(context: Context): MatrixCursor {
-        val cursor = MatrixCursor(arrayOf("day", "date", "color", "title", "when_text"))
+        val cursor = MatrixCursor(EVENT_COLUMNS)
         if (!RearListener.readsDeliveries(context)) return cursor
         val now = System.currentTimeMillis()
-        for (order in deliveries(RearListener.posted, now)) {
+        for (order in deliveries(RearListener.posted, now).take(ORDERS)) {
             val app = DELIVERY_APPS.getValue(order.app)
-            cursor.addRow(arrayOf(app.name, order.eta(now), app.color, order.line, order.status))
-            if (order.host != null) cursor.addRow(arrayOf("Nhóm", "", app.color, order.host, "chủ nhóm"))
+            val (red, green, blue) = app.color.drop(1).chunked(2).map { "${it.toInt(16)}" }
+            cursor.add(
+                app.name, order.eta(now), app.color, order.line, order.status, app.name, order.driver.orEmpty(), order.plate.orEmpty(),
+                order.host.orEmpty(), order.arrives(now), order.title, order.more.orEmpty(), red, green, blue,
+            )
         }
         return cursor
     }
 
     /** Adds the events to [cursor], as far as there is room. */
     private fun events(context: Context, cursor: MatrixCursor): MatrixCursor {
-        fun message(text: Int) = cursor.apply { addRow(arrayOf("", "", "#FFFFFF", context.getString(text), "")) }
+        fun message(text: Int) = cursor.apply { add("", "", "#FFFFFF", context.getString(text), "") }
         if (!canReadCalendar(context)) return message(R.string.need_permission)
         if (calendarBlockedNow(context)) return message(R.string.blocked_title)
         val now = System.currentTimeMillis()
@@ -88,7 +101,7 @@ class RearProvider : ContentProvider() {
         for (row in Refresh.rows(context, events, now)) {
             val (day, date) = dayBadge(row.event, now, ZoneId.systemDefault())
             val color = "#%06X".format(row.event.color and 0xFFFFFF)
-            cursor.addRow(arrayOf(day, date, color, row.event.title, row.whenText))
+            cursor.add(day, date, color, row.event.title, row.whenText)
         }
         return cursor
     }

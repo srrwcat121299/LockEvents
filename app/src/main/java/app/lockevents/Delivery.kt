@@ -28,6 +28,8 @@ data class Delivery(
     val host: String? = null,
     val arrival: Long? = null,
     val clock: String? = null,
+    /** Another line of the notification that says something else, such as the restaurant. */
+    val more: String? = null,
 ) {
     /** "12'" or "18:45"; empty when unknown or past. */
     fun eta(now: Long): String {
@@ -36,8 +38,14 @@ data class Delivery(
         return if (left <= 0) "" else "${(left + MINUTE - 1) / MINUTE}'"
     }
 
-    /** The plate comes first, it is what one looks for in the street, and of a Vietnamese name the last word is the one to call. */
-    val line get() = listOfNotNull(plate, driver?.substringAfterLast(' ')).joinToString(" · ").ifEmpty { title }
+    /** The same in words. */
+    fun arrives(now: Long): String {
+        val eta = eta(now)
+        return if (eta.isEmpty()) "" else if (arrival == null) "lúc $eta" else "còn ${eta.dropLast(1)} phút"
+    }
+
+    /** For the closed card, with room for one thing: the plate is what one looks for in the street. */
+    val line get() = plate ?: driver ?: title
 }
 
 private const val MINUTE = 60_000L
@@ -99,11 +107,16 @@ private fun read(posted: Posted): Delivery? {
         lines.firstNotNullOfOrNull { PLATE.find(it) }?.value, HOST.name(lines),
         minutes?.let { posted.time + it * MINUTE },
         if (minutes == null) lines.firstNotNullOfOrNull { CLOCK.find(it) }?.groupValues?.get(1) else null,
+        lines.drop(1).firstOrNull { line ->
+            listOf(MINUTES, CLOCK, PLATE).none { it.containsMatchIn(line) } && DRIVER.name(listOf(line)) == null &&
+                HOST.name(listOf(line)) == null && STATUSES.none { it.first.containsMatchIn(line) }
+        },
     )
 }
 
 /**
- * At most one order for each app, the newest first. The latest news of an app counts: "delivered" also ends what an older
+ * At most one order for each app, always in the order of [DELIVERY_APPS]: the one that is open on the card must not change its
+ * place at every news of another. The latest news of an app counts: "delivered" also ends what an older
  * notification says. Who started a group order may stand in another notification than the order itself.
  */
 fun deliveries(posted: List<Posted>, now: Long): List<Delivery> =
@@ -112,4 +125,4 @@ fun deliveries(posted: List<Posted>, now: Long): List<Delivery> =
         .mapNotNull { ofApp ->
             val order = ofApp.firstNotNullOfOrNull(::read)?.takeIf { it.status != FINISHED } ?: return@mapNotNull null
             order.copy(host = order.host ?: ofApp.firstNotNullOfOrNull { HOST.name(clean(it.lines)) })
-        }
+        }.sortedBy { DELIVERY_APPS.keys.indexOf(it.app) }

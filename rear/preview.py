@@ -14,6 +14,11 @@ EVENTS = [["T5", "31", "#16A765", "Đêm giao thừa", "còn 3 ngày"], ["T6", "
           ["T3", "12", "#3E8BFF", "Đăng kiểm xe", "08:00"], ["T6", "15", "#C58BFF", "Cưới bạn Hân", "18:00"],
           ["T7", "23", "#FF8800", "Tất niên công ty", "còn 26 ngày"], ["T2", "25", "#16A765", "Tết Ông Táo", "còn 28 ngày"]]
 
+# As Rear.kt sends them: the last ones are red, green and blue.
+ORDERS = [["Grab", "12'", "#00B14F", "59X1-234.56", "Đang giao", "Grab", "Nguyễn Văn Tuấn", "59X1-234.56", "Lan Anh", "còn 12 phút", "Đơn hàng đang được giao", "Cơm Tấm Ba Ghiền", "0", "177", "79"],
+          ["Be", "18:45", "#FFC61A", "51A-123.45", "Đang đến", "Be", "Trần Minh", "51A-123.45", "", "lúc 18:45", "Tài xế đang đến", "", "255", "198", "26"],
+          ["Shopee", "", "#EE4D2D", "Nhà hàng đang chuẩn bị món", "Đang làm", "Shopee", "", "", "", "", "Nhà hàng đang chuẩn bị món", "", "238", "77", "45"]]
+
 PAGE = r"""<!doctype html><meta charset=utf8><title>Màn hình sau</title><style>body{margin:0;background:#15161c;color:#eee;font:15px "Segoe UI"}
 #card{position:relative;width:976px;height:596px;border-radius:60px;overflow:hidden;touch-action:none;user-select:none;cursor:pointer}canvas{position:absolute;left:0;top:0}
 #bar{padding:14px 8px;display:flex;gap:16px;align-items:center;width:960px;flex-wrap:wrap}input[type=range]{width:300px}select,button{font:inherit}</style>
@@ -21,9 +26,10 @@ PAGE = r"""<!doctype html><meta charset=utf8><title>Màn hình sau</title><style
 <select id=kind><option value=0>Quang đãng<option value=1>Nhiều mây<option value=2>Âm u<option value=11>Mưa nhỏ<option value=9>Mưa to<option value=7>Dông<option value=3>Sương mù</select>
 <select id=day><option value=2>Ngày thường<option value=7>Thứ bảy<option value=1>Chủ nhật</select>
 <select id=count><option value=10>10 sự kiện<option value=5>5<option value=3>3<option value=2>2<option value=1>1</select>
+<select id=orders><option value=0>Không có đơn<option value=1>Đơn Grab<option value=2>Grab + Be<option value=3>Grab + Be + Shopee</select>
 <select id=devices><option value=0>Không Bluetooth<option value=1>Tai nghe 80%<option value=2>Tai nghe 15% + đồng hồ<option value=3>Đồng hồ 9% + loa 100%</select><button id=jam>Tới lúc kẹt xe</button></div><script>
-const XML=__XML__,LIFE=__LIFE__,PICTURES=__PICTURES__,EVENTS=__EVENTS__,W=976,H=596,ask=new URLSearchParams(location.search),$=id=>document.getElementById(id);
-$('hour').value=ask.get('hour')||7.4;$('day').value=ask.get('day')||2;$('count').value=ask.get('count')||10;$('devices').value=ask.get('devices')||0;$('kind').value={3:9,4:7,5:3}[ask.get('kind')]||ask.get('kind')||0;
+const XML=__XML__,LIFE=__LIFE__,PICTURES=__PICTURES__,EVENTS=__EVENTS__,ORDERS=__ORDERS__,W=976,H=596,ask=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+$('hour').value=ask.get('hour')||7.4;$('day').value=ask.get('day')||2;$('count').value=ask.get('count')||10;$('devices').value=ask.get('devices')||0;$('orders').value=ask.get('orders')||0;$('kind').value={3:9,4:7,5:3}[ask.get('kind')]||ask.get('kind')||0;
 let skew=0;const clock=()=>Date.now()+skew;
 if(ask.has('at')){const base=+ask.get('at')*1000;skew=base-Date.now()} // starts at this second of the epoch, so that a picture can be made again
 // --- MAML: variables and expressions ---
@@ -37,7 +43,7 @@ const list=[...dom.querySelectorAll('Var')];for(const v of list){const n=v.getAt
 const act=t=>{for(const c of t.children){if(c.hasAttribute('condition')&&!run(c.getAttribute('condition')))continue;if(c.tagName==='VariableCommand')vars[c.getAttribute('name')]=run(c.getAttribute('expression'))}};
 function tick(){const h=+$('hour').value,k=+$('kind').value,H=Math.floor(h),icon=(t,h)=>[0,1].includes(t)?t+(h<6.13||h>=17.63?'_dark':'_light'):''+t;vars.time_sys=clock();vars.hour24=H;vars.minute=Math.floor(h%1*60+.01);vars.day_of_week=+$('day').value;vars.daily_weather_type=[''+k];vars.temp_pag_path_suffix_deTpEHvv=icon(k,h).slice((''+k).length);
  vars.daily_description=[$('kind').selectedOptions[0].text];for(let i=1;i<5;i++){vars[`show_hourly_date_time_${i}_mvyBYpJN`]=(H+i)%24+':00';vars[`show_hourly_weather_type_${i}_mvyBYpJN`]=icon(k,(H+i)%24);vars[`show_hourly_temperature_${i}_mvyBYpJN`]=29-i+'°'}
- const e=EVENTS.slice(0,+$('count').value);vars.rear_event_count=e.length;['day','date','color','title','when'].forEach((n,i)=>vars['rear_'+n]=e.map(x=>x[i]));
+ const e=[...ORDERS.slice(0,+$('orders').value),...EVENTS].slice(0,+$('count').value);vars.rear_event_count=e.length;['day','date','color','title','when','order','driver','plate','host','arrives','note','more','red','green','blue'].forEach((n,i)=>vars['rear_'+n]=e.map(x=>x[i]||''));
  const d=[[],[['80%','#FFFFFF','0','buds']],[['15%','#FFB04D','1','buds'],['⌚ 62%','#FFFFFF','0','']],[['⌚ 9%','#FFB04D','2',''],['🔊 100%','#FFFFFF','0','']]][+$('devices').value];vars.rear_device_count=d.length;['','_color','_low','_icon'].forEach((n,i)=>vars['rear_device'+n]=d.map(x=>x[i]));
  for(const v of list){if(v.getAttribute('const')||v.hasAttribute('values')||v.hasAttribute('size'))continue;const n=v.getAttribute('name'),x=of(v,'expression'),old=vars[n];vars[n]=x;const t=v.querySelector('Trigger');if(t&&old!==undefined&&Math.abs(x-old)>=+v.getAttribute('threshold'))act(t)}}
 // --- MAML: drawing ---
@@ -48,7 +54,7 @@ function draw(x,node){for(const n of node.children){const tag=n.tagName;if(tag==
  x.save();x.globalAlpha*=alpha;const X=of(n,'x'),Y=of(n,'y'),w=of(n,'w'),h=of(n,'h');
  if(tag==='Group'||tag==='Layer'){const px=of(n,'pivotX'),py=of(n,'pivotY');x.translate(X+px,Y+py);x.scale(of(n,'scaleX',1),of(n,'scaleY',1));x.translate(-px,-py);x=draw(x,n)||x}
  else if(tag==='Image'){if(n.getAttribute('srcType')){x.fillStyle='#8aa';x.beginPath();x.roundRect(X,Y,w,h,9);x.fill()}const s=n.getAttribute('srcType')?null:pictures[run(n.getAttribute('srcExp'))];if(s&&s.complete)x.drawImage(s,X-(n.getAttribute('align')==='center'?w/2:0),Y,w,h)}
- else if(tag==='Rectangle'){const shade=t=>{const s=n.querySelector(t+' LinearGradient'),g=x.createLinearGradient(X+of(s,'x'),Y+of(s,'y'),X+of(s,'x1'),Y+of(s,'y1'));for(const p of s.children)g.addColorStop(+p.getAttribute('position'),paint(p.getAttribute('color')));return g};x.beginPath();x.roundRect(X,Y,w,h,Math.min(of(n,'cornerRadiusExp'),w/2,h/2));if(n.hasAttribute('fillColor')){x.fillStyle=paint(n.getAttribute('fillColor'));x.fill()}if(n.querySelector('FillShaders')){x.fillStyle=shade('FillShaders');x.fill();x.strokeStyle=shade('StrokeShaders');x.lineWidth=of(n,'weight',1);x.stroke()}if(n.hasAttribute('strokeColor')){x.strokeStyle=paint(n.getAttribute('strokeColor'));x.lineWidth=of(n,'weight',1);x.stroke()}}
+ else if(tag==='Rectangle'){const shade=t=>{const s=n.querySelector(t+' LinearGradient'),g=x.createLinearGradient(X+of(s,'x'),Y+of(s,'y'),X+of(s,'x1'),Y+of(s,'y1'));for(const p of s.children)g.addColorStop(+p.getAttribute('position'),paint(p.getAttribute('color')));return g};x.beginPath();x.roundRect(X,Y,w,h,Math.min(of(n,'cornerRadiusExp'),w/2,h/2));if(n.hasAttribute('fillColor')){x.fillStyle=paint(n.getAttribute('fillColor'));x.fill()}if(n.querySelector('FillShaders')){x.fillStyle=shade('FillShaders');x.fill()}if(n.querySelector('StrokeShaders')){x.strokeStyle=shade('StrokeShaders');x.lineWidth=of(n,'weight',1);x.stroke()}if(n.hasAttribute('strokeColor')){x.strokeStyle=paint(n.getAttribute('strokeColor'));x.lineWidth=of(n,'weight',1);x.stroke()}}
  else if(tag==='Text'){const size=of(n,'size');let t=String(run(n.getAttribute('textExp'))??'');x.font=(n.getAttribute('fontFamily').includes('medium')?500:600)+' '+size+'px "Segoe UI"';x.fillStyle=paint(n.getAttribute('color'));x.textAlign=n.getAttribute('align')||'left';if(n.hasAttribute('shadowColor')){x.shadowColor=paint(n.getAttribute('shadowColor'));x.shadowBlur=+n.getAttribute('shadowRadius');x.shadowOffsetY=1}
   if(n.getAttribute('ellipsis')&&w&&x.measureText(t).width>w){while(t&&x.measureText(t+'…').width>w)t=t.slice(0,-1);t+='…'}if(n.getAttribute('name'))vars[n.getAttribute('name')+'.text_width']=x.measureText(t).width;x.fillText(t,X,Y+1.05*size)}
  else throw Error(tag);
@@ -57,7 +63,7 @@ function draw(x,node){for(const n of node.children){const tag=n.tagName;if(tag==
 const layers=[0,1,2].map(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;$('card').append(c);return c}),data={},heard={};
 const parts=(()=>{const all=[...dom.documentElement.children],i=all.findIndex(n=>n.tagName==='JsCanvas'),wrap=l=>({children:l});return[wrap(all.slice(0,i)),wrap(all.slice(i+1))]})();
 const life=new Function('document','data','requestAnimationFrame','Date',LIFE.replace(/sans-serif/g,'"Segoe UI"')+';return{frame,settled,sayings:[...SAYINGS,...LOW.flat()],low:LOW,talk:TALK,shops:SHOPS,wide:t=>{font();return ctx.measureText(t).width},spoken:()=>[said,touched&&touched.who]}')({getElementById:()=>({getContext:()=>layers[1].getContext('2d'),addEventListener:(n,f)=>heard[n]=f})},data,()=>{},{now:clock});
-function show(){tick();for(const c of layers)c.getContext('2d').clearRect(0,0,W,H);draw(layers[0].getContext('2d'),parts[0]);for(const v of ['sky_turn','sky_kind','sky_type','sky_now','sky_weekday','rear_open','rear_low'])data[v]=vars[v];life.frame(clock());draw(layers[2].getContext('2d'),parts[1]);layers[2].getContext('2d').drawImage(pictures[`assets/weather/${vars.daily_weather_type[0]}${vars.temp_pag_path_suffix_deTpEHvv}.png`],944-38-Math.min(vars['rear_weather.text_width'],310)-27,23,54,54);$('label').textContent=F.formatDate('HH:mm')}
+function show(){tick();for(const c of layers)c.getContext('2d').clearRect(0,0,W,H);draw(layers[0].getContext('2d'),parts[0]);for(const v of ['sky_turn','sky_kind','sky_type','sky_now','sky_weekday','rear_open','rear_show','rear_low'])data[v]=vars[v];life.frame(clock());draw(layers[2].getContext('2d'),parts[1]);layers[2].getContext('2d').drawImage(pictures[`assets/weather/${vars.daily_weather_type[0]}${vars.temp_pag_path_suffix_deTpEHvv}.png`],944-38-Math.min(vars['rear_weather.text_width'],310)-27,23,54,54);$('label').textContent=F.formatDate('HH:mm')}
 // --- touch ---
 const buttons=[...dom.querySelectorAll('Button')].reverse();let pressed=null;
 const inside=(b,x,y)=>x>=of(b,'x')&&x<=of(b,'x')+of(b,'w')&&y>=of(b,'y')&&y<=of(b,'y')+of(b,'h'),fire=(b,a)=>{const t=[...b.querySelectorAll('Trigger')].find(t=>t.getAttribute('action')===a);if(t)act(t)};
@@ -82,6 +88,16 @@ const from=vars.rear_pos;flick(80,100);pass(120);flick(80,100);pass(6000);is('tw
 flick(240,60);pass(200);touch('down',600,384);const there=vars.rear_pos;pass(200);is('a finger stops it',vars.rear_pos===there,vars.rear_pos-there);touch('up',600,384);pass(6000);is('there',Number.isInteger(vars.rear_pos)&&Math.abs(vars.rear_pos-there)<=1.5,vars.rear_pos-there);pass(14000);
 for(const n of[5,3,2,1]){$('count').value=n;show();for(let i=0;i<7;i++)swipe(-140,600);is(n+' events up',n>2||middle()===n-1,middle());for(let i=0;i<9;i++)swipe(140,600);is(n+' events down',n>2||middle()===0,middle());for(let i=0;i<n;i++)is('whole',isFinite(vars['rear_away_'+i])&&Math.abs(vars['rear_away_'+i])<=Math.max(n/2,n-1),i);pass(14000)}$('count').value=10;
 is('closed',vars.rear_fan===0,vars.rear_fan);const before=vars.rear_said;tap(800,60);is('open',vars.rear_fan===1,vars.rear_fan);is('no sentence for that',vars.rear_said===before,1);tap(600,200);is('closed again',vars.rear_fan===0,vars.rear_fan);tap(600,200);is('sky is sky once closed',vars.rear_fan===0&&vars.rear_said!==before,vars.rear_fan);
+// orders: a touch opens them, and only them; what is left of the wheel stays where it was
+$('orders').value=3;pass(14000);is('three orders',vars.rear_order_count===3,vars.rear_order_count);
+const opened=()=>vars.rear_show?vars.rear_show_index:-1,quiet=vars.rear_said;touch('down',600,384);pass(80);touch('up',600,384);let top=0;for(let i=0;i<60;i++){pass(40);top=Math.max(top,vars.rear_shown)}
+is('open the first',opened()===0&&vars.rear_shown===1,vars.rear_shown);is('it swells a little too far',top>1.02&&top<1.09,top);tap(600,200);is('closed by a touch on it',opened()===-1&&vars.rear_shown===0,vars.rear_shown);is('no sentence for that',vars.rear_said===quiet,1);
+tap(600,460);is('open the one below',opened()===1&&middle()===1,opened());pass(14000);is('it stays',opened()===1,opened());tap(600,384);is('back at its card',opened()===-1&&middle()===1,middle());pass(14000);
+tap(600,300);is('an event does not open',opened()===-1&&middle()===9,middle());pass(14000);swipe(-140,600);is('nor does a swipe',opened()===-1,opened());pass(14000);
+flick(240,60);pass(200);touch('down',600,384);pass(80);touch('up',600,384);pass(3000);is('nor a finger that stops the wheel',opened()===-1,opened());pass(14000);
+tap(800,60);is('hours out',vars.rear_fan===1,1);tap(600,384);is('they go in for an order',opened()===0&&vars.rear_fan===0,vars.rear_fan);tap(800,60);is('and the order for them',opened()===-1&&vars.rear_fan===1,opened());tap(800,60);
+for(const n of[1,2]){$('count').value=n;pass(14000);tap(600,384);is('of '+n,opened()===0,opened());tap(600,384);if(n>1){tap(600,460);is('second of two',opened()===1,opened());tap(600,384);is('back',middle()===1,middle())}}
+$('count').value=10;$('orders').value=0;pass(14000);is('no orders',vars.rear_order_count===0&&vars.rear_pos===0,vars.rear_order_count);
 // every hour of every kind of day; and a jam from beginning to end
 for(const c of layers.slice(1,2)){const x=c.getContext('2d');for(const m of['stroke','fill','fillRect','fillText','drawImage']){const f=x[m].bind(x);x[m]=(...a)=>{calls++;if(a.some(v=>typeof v==='number'&&!isFinite(v)))throw Error(m+' '+a);f(...a)}}}
 const look=()=>{calls=0;show();frames++;if(calls>most){most=calls;said[0]=$('hour').value+'h kind '+$('kind').value+' day '+$('day').value}};
@@ -115,7 +131,7 @@ def main():
                 pictures[name] = f"data:image/{name.rsplit('.')[-1]};base64," + base64.b64encode(z.read(name)).decode()
     xml = card.VARIABLES + card.SKY_VARIABLES + card.river() + card.behind_clouds() + card.before_clouds() + "<JsCanvas/>" + card.weather() + card.clock_apps_events()
     page = PAGE
-    for name, value in dict(XML=xml, LIFE=(card.HERE / "life.js").read_text("utf8"), PICTURES=pictures, EVENTS=EVENTS).items():
+    for name, value in dict(XML=xml, LIFE=(card.HERE / "life.js").read_text("utf8"), PICTURES=pictures, EVENTS=EVENTS, ORDERS=ORDERS).items():
         page = page.replace(f"__{name}__", json.dumps(value).replace("</", "<\\/"), 1)
     out = card.HERE / "out/preview.html"
     out.write_text(page, "utf8")
