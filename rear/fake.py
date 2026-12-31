@@ -3,7 +3,7 @@
     python rear/fake.py grab          also be, shopee; the same again starts its minutes anew
     python rear/fake.py grab done     the order has arrived and goes from the card
 """
-import shlex, sys, time
+import sys, time
 import card
 
 # package, title, lines: made up, not the words of the real apps
@@ -14,6 +14,12 @@ ORDERS = dict(
 )
 
 
+def quoted(part):
+    """For the phone's own shell, which takes the line apart again. In plain ASCII, and short: an old adb on Windows loses
+    all other letters, and takes no more than 1024."""
+    return "$'" + "".join(chr(b) if 32 <= b < 127 and b not in b"'\\" else f"\\{b:03o}" for b in part.encode()) + "'"
+
+
 def post(app, done=False):
     package, title, lines = ORDERS[app]
     if done:
@@ -21,8 +27,7 @@ def post(app, done=False):
     command = ["cmd", "notification", "post", "-t", title, "-S", "inbox"]
     for line in lines:
         command += ["--line", line]
-    # The phone's own shell takes the line apart again, so each part needs its quotes.
-    card.adb("shell", shlex.join(command + [package, lines[0]]))
+    card.adb("shell", " ".join(map(quoted, command + [package, lines[0]])))
     time.sleep(1)  # the app hears of it a moment later
     print(card.adb("shell", "content query --uri content://app.lockevents.rear/events").strip())
 

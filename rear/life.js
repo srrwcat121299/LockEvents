@@ -626,9 +626,10 @@ let smoke = [], finger = null, said = '';
 function say(x, now, kind, lines = SAYINGS) {
   const all = lines.filter(([from, to, when]) => clock >= from && clock < to && fits(when, kind)).map(s => s[3]), other = all.filter(s => s !== said);
   said = pick(other.length ? other : all, Math.random());
-  font(); const letters = [...said], wide = letters.map(c => ctx.measureText(c).width || 14), half = sum(wide) / 2;
-  let left = Math.max(328 + half, Math.min(944 - half, isFinite(x) ? x : 636)) - half;
-  hush(now); smoke.push({ now, end: 0, letters: letters.map((c, i) => [c, (left += wide[i]) - wide[i] / 2, i / letters.length]) });
+  // A long one has two rows.
+  font(); const rows = said.split('\n').map(row => [...row].map(c => [c, ctx.measureText(c).width || 14])), wide = rows.map(row => sum(row.map(l => l[1]))), half = Math.max(...wide) / 2;
+  const middle = Math.max(328 + half, Math.min(944 - half, isFinite(x) ? x : 636)), count = sum(rows.map(row => row.length)); let i = 0;
+  hush(now); smoke.push({ now, end: 0, letters: rows.flatMap((row, n) => { let left = middle - wide[n] / 2; return row.map(([c, w]) => [c, (left += w) - w / 2, i++ / count, n * 33]) }) });
 }
 function hush(now) { for (const s of smoke) s.end = s.end || now }
 function font() { ctx.font = '600 27px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle' }
@@ -637,11 +638,11 @@ function rise(now) {
   smoke = smoke.filter(s => now - s.now < 6 && (!s.end || now - s.end < .35));
   if (!smoke.length) return;
   ctx.save(); font();
-  for (const s of smoke) for (const [c, x, part] of s.letters) {
+  for (const s of smoke) for (const [c, x, part, below] of s.letters) {
     const age = now - s.now - part * .6, go = Math.max(0, age - 2), alpha = clamp(age / .5) * clamp(1 - go / 2.8) * (s.end ? clamp(1 - (now - s.end) / .35) : 1);
     if (alpha < .01) continue;
     ctx.save();
-    ctx.translate(x + Math.sin(age * 1.1 + part * 12) * go * 3.2 + (part - .5) * go * 26, 160 - 8 * clamp(age / .8) - go * 7 - go * go * 1.6);
+    ctx.translate(x + Math.sin(age * 1.1 + part * 12) * go * 3.2 + (part - .5) * go * 26, 160 + below - 8 * clamp(age / .8) - go * 7 - go * go * 1.6);
     ctx.rotate(Math.sin(age + part * 17) * go * .05); ctx.scale(1 + go * .07, 1 + go * .07);
     ctx.fillStyle = '#ffffff'; ctx.globalAlpha = alpha * .16;
     if (go) for (const [dx, dy] of [[-2, 1], [2, -1], [0, -3], [1, 3]]) ctx.fillText(c, dx * go, dy * go);
@@ -706,7 +707,7 @@ const TALK = {
   cane: [[0, 24, '', 'Thêm miếng tắc cho thơm nha'], [0, 24, '', 'Ép liền tay, mát tới ruột luôn'], [0, 24, '', 'Ít đá hay nhiều đá nè?'], [10, 16, 'c', 'Nắng gắt vầy phải làm một ly thôi'], [0, 24, 'r', 'Mưa thì uống ít đá nha'], [0, 24, '', 'Từ từ, máy ép không kịp nè!']],
   noodles: [[0, 24, '', 'Tô này nhiều hành nè'], [0, 24, '', 'Hủ tiếu khô hay nước đây bạn?'], [0, 24, '', 'Nước lèo hầm từ trưa, ngọt xương lắm'], [21, 24, '', 'Khuya rồi, ăn tô cho ấm rồi về ngủ'], [0, 24, 'r', 'Mưa mà có tô nóng là nhất rồi'], [0, 24, '', 'Mở nắp hoài, bay hết mùi thơm rồi!']],
   skewers: [[0, 24, '', 'Coi chừng nóng nha con'], [0, 24, '', 'Tương ớt hay tương đen nè?'], [0, 24, '', 'Cá viên, bò viên, lấy mấy xiên?'], [15, 18.5, 'f', 'Tan học rồi hả? Lại đây ăn nè'], [0, 24, 'r', 'Đứng sát vô dù kẻo ướt nha'], [0, 24, '', 'Chọc hoài, văng dầu bây giờ!']],
-  flowers: [[0, 24, '', 'Mua tặng ai, hay tặng mình?'], [0, 24, '', 'Hoa mới về sáng nay, tươi lắm'], [0, 24, '', 'Một bó nhỏ thôi cũng đủ vui rồi'], [0, 24, 'e', 'Cuối tuần, cắm bình hoa cho nhà vui'], [0, 24, 'r', 'Hoa gặp mưa còn tươi hơn đó'], [0, 24, '', 'Rụng hết cánh hoa của tui rồi!']],
+  flowers: [[0, 24, '', 'Mua tặng ai, hay tặng mình?'], [0, 24, '', 'Hoa mới về sáng nay, tươi lắm'], [0, 24, '', 'Một bó nhỏ thôi cũng đủ vui rồi'], [0, 24, 'e', 'Cuối tuần, cắm bình hoa cho nhà vui'], [0, 24, 'r', 'Hoa gặp mưa còn tươi hơn đó'], [0, 24, '', 'Đâu ai mà giận một nhành bông\nđâu đúng hông nè?'], [0, 24, '', 'Rụng hết cánh hoa của tui rồi!']],
   lanterns: [[0, 24, '', 'Bay cao chưa kìa!'], [0, 24, '', 'Lồng đèn Hội An, sáng cả góc phố'], [0, 24, '', 'Bạn thích đèn sao hay đèn tròn?'], [0, 24, 'e', 'Tối cuối tuần, dắt tụi nhỏ ra chơi đi'], [0, 24, '', 'Bay nữa là lạc qua Thủ Thiêm luôn!']],
   takeaway: [[0, 24, '', 'Mặn mặn vậy mới ghiền'], [0, 24, '', 'Khuấy đều lên rồi hẵng uống nha'], [0, 24, '', 'Lớp kem này đánh tay đó'], [4, 9, '', 'Mang đi hả? Có liền, khỏi trễ làm'], [19, 24, '', 'Tối rồi, pha nhạt cho dễ ngủ nha'], [0, 24, 'r', 'Đậy nắp kỹ rồi, khỏi lo mưa'], [0, 24, '', 'Kem tràn hết ly rồi nè!']],
   sweeper: [[0, 24, '', 'Khuya vậy mà chưa ngủ hả bạn?'], [0, 24, '', 'Quét xong khúc này là phố sạch rồi'], [0, 24, '', 'Bỏ rác đúng chỗ là thương tui rồi đó'], [3, 5, '', 'Trời gần sáng, tui cũng sắp về'], [0, 24, '', 'Lá mới gom mà, bay hết trơn!']],

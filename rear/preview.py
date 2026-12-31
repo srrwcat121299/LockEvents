@@ -95,6 +95,7 @@ is('open the first',opened()===0&&vars.rear_shown===1,vars.rear_shown);is('it sw
 tap(600,460);is('open the one below',opened()===1&&middle()===1,opened());pass(14000);is('it stays',opened()===1,opened());tap(600,384);is('back at its card',opened()===-1&&middle()===1,middle());pass(14000);
 tap(600,300);is('an event does not open',opened()===-1&&middle()===9,middle());pass(14000);swipe(-140,600);is('nor does a swipe',opened()===-1,opened());pass(14000);
 flick(240,60);pass(200);touch('down',600,384);pass(80);touch('up',600,384);pass(3000);is('nor a finger that stops the wheel',opened()===-1,opened());pass(14000);
+for(const wait of[80,300,600]){const poke=()=>{touch('down',600,384);pass(80);touch('up',600,384);pass(wait)};for(let i=0;i<6;i++){poke();is('quick touches open and close, '+wait+' ms apart',opened()===(i%2?-1:0),i)}pass(14000)}
 tap(800,60);is('hours out',vars.rear_fan===1,1);tap(600,384);is('they go in for an order',opened()===0&&vars.rear_fan===0,vars.rear_fan);tap(800,60);is('and the order for them',opened()===-1&&vars.rear_fan===1,opened());tap(800,60);
 for(const n of[1,2]){$('count').value=n;pass(14000);tap(600,384);is('of '+n,opened()===0,opened());tap(600,384);if(n>1){tap(600,460);is('second of two',opened()===1,opened());tap(600,384);is('back',middle()===1,middle())}}
 $('count').value=10;$('orders').value=0;pass(14000);is('no orders',vars.rear_order_count===0&&vars.rear_pos===0,vars.rear_order_count);
@@ -104,7 +105,7 @@ const look=()=>{calls=0;show();frames++;if(calls>most){most=calls;said[0]=$('hou
 for(const d of[1,2,7])for(const o of $('kind').options)for(let h=0;h<24;h+=.35){$('hour').value=h;$('kind').value=o.value;$('day').value=d;skew+=7919;look()}
 for(const[h,k]of[[7.5,0],[18,9],[18,7]]){$('hour').value=h;$('kind').value=k;$('day').value=2;skew+=(180-clock()/1000%180)*1000;for(let i=0;i<70;i++){skew+=1000;look()}}
 // every shop at every hour in every weather: it answers, what it does can be drawn, and the third touch gets the last sentence
-const met=new Set;for(const l of[...life.sayings,...Object.values(life.talk).flat()])is('one row',life.wide(l[3])<=590,l[3]);
+const met=new Set;for(const l of[...life.sayings,...Object.values(life.talk).flat()])for(const row of l[3].split('\n'))is('fits its row',life.wide(row)<=590,row);
 for(const d of[1,2])for(const o of $('kind').options)for(let h=0;h<24;h+=.75){$('hour').value=h;$('kind').value=o.value;$('day').value=d;skew+=9000;show();
 for(const[x,,who]of life.settled(vars.sky_kind)){const[a,b]=life.shops[who],lines=life.talk[who].map(l=>l[3]),X=x+(a+Math.min(b,46))/2*.94;skew+=9000;
 for(let n=1;n<=3;n++){touch('down',X,555);touch('up',X,555);const[said,by]=life.spoken();is('shop '+who+' at '+h,by===who&&lines.includes(said)&&(said===lines.at(-1))===(n===3),by+': '+said);skew+=700;look()}skew+=1500;look();met.add(who)}}

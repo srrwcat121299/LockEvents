@@ -186,7 +186,8 @@ def events():
     out += "</Group>\n" + "".join(order(i) for i in range(ORDERS))
     # A finger stops a wheel that still has far to go; quick swipes one after the other add up.
     # While the finger is on the wheel, Xiaomi's launcher may not take the swipe for one between its cards.
-    down = let("rear_still", "((#time_sys - #rear_let_go) } (5 * #rear_soft))") + let("rear_speed", "0") + let("rear_last", "#rear_pos") + let("rear_last_at", "#time_sys") + let(
+    # One that has all but arrived is no longer to be stopped: else a quick touch after closing an order would not open it again.
+    down = let("rear_still", "(((#time_sys - #rear_let_go) } (5 * #rear_soft)) || (abs((#rear_target - #rear_pos)) { 0.1))") + let("rear_speed", "0") + let("rear_last", "#rear_pos") + let("rear_last_at", "#time_sys") + let(
         "rear_page", "round(ifelse(((#time_sys - #rear_let_go) { 10000),max((#rear_pos - 1),min((#rear_pos + 1),#rear_target)),#rear_pos))") + let("rear_base", "#rear_pos") + let("rear_grab", "1") + let("intercept_sys_touch", "1")
     row = f"((#touch_y / #rk) - {CENTRE})"
     tapped = f"(#rear_page + ifelse(({row} {{ (- 46)),(- 1),ifelse(({row} }} 46),1,0)))"
