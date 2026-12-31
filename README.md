@@ -15,6 +15,10 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
     <td width="50%" align="center"><img src="docs/weekend.webp" width="100%" alt="Tối Chủ nhật: phố đi bộ, xe lồng đèn"><br>Tối Chủ nhật: phố đi bộ, xe lồng đèn</td>
     <td width="50%" align="center"><img src="docs/midnight.webp" width="100%" alt="Nửa đêm: phố vắng"><br>Nửa đêm: phố vắng</td>
   </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/order.webp" width="100%" alt="Đơn Grab và Be đang giao: chạm để bung ra"><br>Đơn Grab và Be đang giao: chạm để bung ra</td>
+    <td width="50%" align="center"><img src="docs/order-night.webp" width="100%" alt="Buổi tối: đơn Grab bung ra rồi thu lại"><br>Buổi tối: đơn Grab bung ra rồi thu lại</td>
+  </tr>
 </table>
 
 *Ảnh động dựng trên máy tính với sự kiện và thời tiết mẫu; mây trôi của Xiaomi không có trong ảnh. Phông chữ trên điện thoại sẽ hơi khác.*
