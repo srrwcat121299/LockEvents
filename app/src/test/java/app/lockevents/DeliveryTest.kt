@@ -38,10 +38,25 @@ class DeliveryTest {
     }
 
     @Test fun `reads the made-up orders of rear-fake`() {
-        val grab = one("Đơn hàng đang được giao", "Cơm Tấm Ba Ghiền", "Tài xế Nguyễn Văn Tuấn", "Biển số 59X1-234.56", "Dự kiến 12 phút", "Đơn nhóm của Lan Anh", ongoing = false)!!
-        assertEquals(listOf("Đang giao", "Nguyễn Văn Tuấn", "59X1-234.56", "Lan Anh", "Cơm Tấm Ba Ghiền"), listOf(grab.status, grab.driver, grab.plate, grab.host, grab.more))
+        val grab = one("Đơn hàng đang được giao", "Cơm Tấm Ba Ghiền", "Tài xế Nguyễn Văn Tuấn", "SĐT 0901 234 567", "Honda Wave • 59X1-234.56", "Dự kiến 12 phút", "Đơn nhóm của Lan Anh", ongoing = false)!!
+        assertEquals(listOf("Đang giao", "Nguyễn Văn Tuấn", "0901 234 567", "59X1-234.56 · Honda Wave", "Lan Anh", "Cơm Tấm Ba Ghiền"), listOf(grab.status, grab.driver, grab.phone, grab.ride, grab.host, grab.more))
         assertEquals("Đang làm", one("Nhà hàng đang chuẩn bị món", "Bún Bò Huế O Xuân", ongoing = false)!!.status)
         assertNull(one("Đơn hàng đã được giao", "Chúc bạn ngon miệng", ongoing = false))
+    }
+
+    @Test fun `reads the vehicle`() {
+        fun ride(text: String) = one("Đang giao", text)!!.ride
+        assertEquals("59X1-234.56 · Honda Wave Alpha", ride("Honda Wave Alpha 59X1-234.56"))
+        assertEquals("59X1-234.56 · Honda Vision", ride("59X1-234.56 • Honda Vision màu đỏ"))
+        assertEquals("51A-123.45 · VinFast VF 5", ride("Xe VinFast VF 5, 51A-123.45"))
+        assertEquals("Xe máy điện", ride("Giao bằng xe máy điện"))
+        assertEquals("", ride("Kiara Bakery"))
+    }
+
+    @Test fun `reads the phone of the driver, not of the customer or a hotline`() {
+        fun phone(text: String) = one("Đang giao", text)!!.phone
+        for (text in listOf("Tài xế Minh 0901234567", "Gọi +84 901 234 567", "0901.234.567", "SĐT: 090-123-4567")) assertEquals("0901 234 567", phone(text))
+        for (text in listOf("Giao đến Lan, 0901234567", "SĐT người nhận 0901234567", "Hotline 0901234567", "Mã đơn 0901234567", "Gọi 19001234")) assertNull(phone(text))
     }
 
     @Test fun `minutes count down from the post, and vanish when over`() {

@@ -30,6 +30,9 @@ data class Delivery(
     val clock: String? = null,
     /** Another line of the notification that says something else, such as the restaurant. */
     val more: String? = null,
+    /** "Honda Wave", or only "Xe máy". */
+    val vehicle: String? = null,
+    val phone: String? = null,
 ) {
     /** "12'" or "18:45"; empty when unknown or past. */
     fun eta(now: Long): String {
@@ -43,6 +46,9 @@ data class Delivery(
         val eta = eta(now)
         return if (eta.isEmpty()) "" else if (arrival == null) "lúc $eta" else "còn ${eta.dropLast(1)} phút"
     }
+
+    /** The plate first: a long name of a vehicle may be cut off. */
+    val ride get() = listOfNotNull(plate, vehicle).joinToString(" · ")
 
     /** For the closed card, with room for one thing: the plate is what one looks for in the street. */
     val line get() = plate ?: driver ?: title
@@ -73,6 +79,27 @@ private val MINUTES = Regex("(?<!\\d)(?:\\d{1,3}\\s*[-–]\\s*)?(\\d{1,3})\\s*(?
 private val CLOCK = Regex("(?<![\\d:])(?:\\d{1,2}:\\d{2}\\s*[-–]\\s*)?((?:[01]?\\d|2[0-3]):[0-5]\\d)(?![\\d:])")
 /** Not after a dash: that is the number of an order. */
 private val PLATE = Regex("(?<![\\p{L}\\d-])\\d{2}\\s?-?\\s?[A-ZĐ][A-ZĐ\\d]?\\s?-?\\s?(?:\\d{3}\\.?\\d{2}|\\d{4})(?![\\p{L}\\d])")
+
+private val MAKE = Regex(
+    "(?<!\\p{L})(?i:honda|yamaha|suzuki|sym|piaggio|vespa|vinfast|dat ?bike|yadea|toyota|hyundai|kia|mazda|ford|mitsubishi|isuzu)(?!\\p{L})" +
+        "(?: [\\p{Lu}\\d][\\p{L}\\d-]*){0,2}",
+)
+private val KIND = Regex("(?<!\\p{L})(xe (máy|điện|tải|van|bán tải|ba gác|đạp)( điện)?|ô tô|motorbike|motorcycle)(?!\\p{L})", I)
+
+private fun vehicle(lines: List<String>): String? {
+    val rest = lines.map { it.replace(PLATE, ";") } // the plate is no part of the name
+    return (rest.firstNotNullOfOrNull { MAKE.find(it) } ?: rest.firstNotNullOfOrNull { KIND.find(it) })
+        ?.value?.replaceFirstChar { it.uppercase() }
+}
+
+private val PHONE = Regex("(?<![\\d+])(?:\\+?84|0)(?:[ .-]?\\d){9}(?!\\d)")
+/** A number may also be the customer's own, or a hotline: it has to stand alone or beside one of these words. */
+private val CALL = Regex("tài xế|shipper|bác tài|driver|rider|gọi|liên hệ|sđt|số điện thoại|call|phone", I)
+private val NOT_THEIRS = Regex("người nhận|khách|của bạn|hotline|tổng đài|cskh|hỗ trợ|giao (đến|tới|cho)|recipient|your phone|support", I)
+
+private fun phone(lines: List<String>): String? = lines.firstNotNullOfOrNull { line ->
+    PHONE.find(line)?.value?.takeIf { it == line || CALL.containsMatchIn(line) && !NOT_THEIRS.containsMatchIn(line) }
+}?.let { "0" + it.filter(Char::isDigit).takeLast(9) }?.let { "${it.take(4)} ${it.substring(4, 7)} ${it.drop(7)}" }
 
 // Inside a pattern (?i:) knows no Đ on the computer, though it does on the phone.
 private const val NAME = "(\\p{Lu}\\p{L}*(?: \\p{Lu}\\p{L}*){0,4})(?!\\p{L})"
@@ -108,9 +135,10 @@ private fun read(posted: Posted): Delivery? {
         minutes?.let { posted.time + it * MINUTE },
         if (minutes == null) lines.firstNotNullOfOrNull { CLOCK.find(it) }?.groupValues?.get(1) else null,
         lines.drop(1).firstOrNull { line ->
-            listOf(MINUTES, CLOCK, PLATE).none { it.containsMatchIn(line) } && DRIVER.name(listOf(line)) == null &&
+            listOf(MINUTES, CLOCK, PLATE, PHONE, MAKE, KIND).none { it.containsMatchIn(line) } && DRIVER.name(listOf(line)) == null &&
                 HOST.name(listOf(line)) == null && STATUSES.none { it.first.containsMatchIn(line) }
         },
+        vehicle(lines), phone(lines),
     )
 }
 

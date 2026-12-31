@@ -46,7 +46,7 @@ private const val ORDERS = 4
 
 /** From "app" on they are for an order only, and empty in an event. The card mixes its glass from red, green and blue. */
 private val EVENT_COLUMNS = arrayOf(
-    "day", "date", "color", "title", "when_text", "app", "driver", "plate", "host", "arrives", "note", "more", "red", "green", "blue",
+    "day", "date", "color", "title", "when_text", "app", "driver", "phone", "ride", "host", "arrives", "note", "more", "red", "green", "blue",
 )
 
 private fun MatrixCursor.add(vararg values: String) = addRow(values.toList() + List(EVENT_COLUMNS.size - values.size) { "" })
@@ -84,7 +84,7 @@ class RearProvider : ContentProvider() {
             val app = DELIVERY_APPS.getValue(order.app)
             val (red, green, blue) = app.color.drop(1).chunked(2).map { "${it.toInt(16)}" }
             cursor.add(
-                app.name, order.eta(now), app.color, order.line, order.status, app.name, order.driver.orEmpty(), order.plate.orEmpty(),
+                app.name, order.eta(now), app.color, order.line, order.status, app.name, order.driver.orEmpty(), order.phone.orEmpty(), order.ride,
                 order.host.orEmpty(), order.arrives(now), order.title, order.more.orEmpty(), red, green, blue,
             )
         }

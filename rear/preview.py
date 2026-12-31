@@ -15,9 +15,9 @@ EVENTS = [["T5", "31", "#16A765", "Đêm giao thừa", "còn 3 ngày"], ["T6", "
           ["T7", "23", "#FF8800", "Tất niên công ty", "còn 26 ngày"], ["T2", "25", "#16A765", "Tết Ông Táo", "còn 28 ngày"]]
 
 # As Rear.kt sends them: the last ones are red, green and blue.
-ORDERS = [["Grab", "12'", "#00B14F", "59X1-234.56", "Đang giao", "Grab", "Nguyễn Văn Tuấn", "59X1-234.56", "Lan Anh", "còn 12 phút", "Đơn hàng đang được giao", "Cơm Tấm Ba Ghiền", "0", "177", "79"],
-          ["Be", "18:45", "#FFC61A", "51A-123.45", "Đang đến", "Be", "Trần Minh", "51A-123.45", "", "lúc 18:45", "Tài xế đang đến", "", "255", "198", "26"],
-          ["Shopee", "", "#EE4D2D", "Nhà hàng đang chuẩn bị món", "Đang làm", "Shopee", "", "", "", "", "Nhà hàng đang chuẩn bị món", "", "238", "77", "45"]]
+ORDERS = [["Grab", "12'", "#00B14F", "59X1-234.56", "Đang giao", "Grab", "Nguyễn Văn Tuấn", "0901 234 567", "59X1-234.56 · Honda Wave", "Lan Anh", "còn 12 phút", "Đơn hàng đang được giao", "Cơm Tấm Ba Ghiền", "0", "177", "79"],
+          ["Be", "18:45", "#FFC61A", "51A-123.45", "Đang đến", "Be", "Trần Minh", "0907 654 321", "51A-123.45 · Toyota Vios", "", "lúc 18:45", "Tài xế đang đến", "", "255", "198", "26"],
+          ["Shopee", "", "#EE4D2D", "Nhà hàng đang chuẩn bị món", "Đang làm", "Shopee", "", "", "", "", "", "Nhà hàng đang chuẩn bị món", "", "238", "77", "45"]]
 
 PAGE = r"""<!doctype html><meta charset=utf8><title>Màn hình sau</title><style>body{margin:0;background:#15161c;color:#eee;font:15px "Segoe UI"}
 #card{position:relative;width:976px;height:596px;border-radius:60px;overflow:hidden;touch-action:none;user-select:none;cursor:pointer}canvas{position:absolute;left:0;top:0}
@@ -43,7 +43,7 @@ const list=[...dom.querySelectorAll('Var')];for(const v of list){const n=v.getAt
 const act=t=>{for(const c of t.children){if(c.hasAttribute('condition')&&!run(c.getAttribute('condition')))continue;if(c.tagName==='VariableCommand')vars[c.getAttribute('name')]=run(c.getAttribute('expression'))}};
 function tick(){const h=+$('hour').value,k=+$('kind').value,H=Math.floor(h),icon=(t,h)=>[0,1].includes(t)?t+(h<6.13||h>=17.63?'_dark':'_light'):''+t;vars.time_sys=clock();vars.hour24=H;vars.minute=Math.floor(h%1*60+.01);vars.day_of_week=+$('day').value;vars.daily_weather_type=[''+k];vars.temp_pag_path_suffix_deTpEHvv=icon(k,h).slice((''+k).length);
  vars.daily_description=[$('kind').selectedOptions[0].text];for(let i=1;i<5;i++){vars[`show_hourly_date_time_${i}_mvyBYpJN`]=(H+i)%24+':00';vars[`show_hourly_weather_type_${i}_mvyBYpJN`]=icon(k,(H+i)%24);vars[`show_hourly_temperature_${i}_mvyBYpJN`]=29-i+'°'}
- const e=[...ORDERS.slice(0,+$('orders').value),...EVENTS].slice(0,+$('count').value);vars.rear_event_count=e.length;['day','date','color','title','when','order','driver','plate','host','arrives','note','more','red','green','blue'].forEach((n,i)=>vars['rear_'+n]=e.map(x=>x[i]||''));
+ const e=[...ORDERS.slice(0,+$('orders').value),...EVENTS].slice(0,+$('count').value);vars.rear_event_count=e.length;['day','date','color','title','when','order','driver','phone','ride','host','arrives','note','more','red','green','blue'].forEach((n,i)=>vars['rear_'+n]=e.map(x=>x[i]||''));
  const d=[[],[['80%','#FFFFFF','0','buds']],[['15%','#FFB04D','1','buds'],['⌚ 62%','#FFFFFF','0','']],[['⌚ 9%','#FFB04D','2',''],['🔊 100%','#FFFFFF','0','']]][+$('devices').value];vars.rear_device_count=d.length;['','_color','_low','_icon'].forEach((n,i)=>vars['rear_device'+n]=d.map(x=>x[i]));
  for(const v of list){if(v.getAttribute('const')||v.hasAttribute('values')||v.hasAttribute('size'))continue;const n=v.getAttribute('name'),x=of(v,'expression'),old=vars[n];vars[n]=x;const t=v.querySelector('Trigger');if(t&&old!==undefined&&Math.abs(x-old)>=+v.getAttribute('threshold'))act(t)}}
 // --- MAML: drawing ---

@@ -214,13 +214,13 @@ def order(i):
     notification did not tell has no row, and the panel is lower."""
     grown, w = "#rear_shown", RIGHT - LEFT
     has = lambda name: f"(! strIsEmpty(@rear_{name}[{i}]))"
-    facts = (("Tài xế", "driver"), ("Biển số", "plate"), ("Chủ nhóm", "host"))
-    first = f"(150 + (32 * {has('more')}))"  # where the notes end
-    full = f"(({first} + 28) + (40 * (({has('driver')} + {has('plate')}) + {has('host')})))"
+    facts = (("Tài xế", "driver"), ("Điện thoại", "phone"), ("Xe", "ride"), ("Chủ nhóm", "host"))
+    first = f"(146 + (30 * {has('more')}))"  # where the notes end
+    full = f"(({first} + 26) + (36 * ((({has('driver')} + {has('phone')}) + {has('ride')}) + {has('host')})))"
     width = f"(({w} + (16 * {grown})) - (2 * #rear_pinch))"
     height = f"({CARD_HEIGHT} + (({full} - {CARD_HEIGHT}) * {grown}))"
     card = f"({CENTRE} + (165 * sin((0.52 * max((- 1),min(1,#rear_away_{i}))))))"
-    centre = f"({card} + ((340 - {card}) * {grown}))"
+    centre = f"({card} + ((336 - {card}) * {grown}))"
     radius = f"((27 + (13 * {grown})) * #rk)"
     wide, high = f"({width} * #rk)", f"({height} * #rk)"
     out = (f'<Group x="(((({LEFT} - (8 * {grown})) + #rear_pinch)) * #rk)" y="(({centre} - ({height} / 2)) * #rk)" w="{wide}" h="{high}" '
@@ -231,7 +231,7 @@ def order(i):
 
     def words(step, bottom, inner):
         """They fade in, and rise by a few pixels, but not before the panel reaches to their baseline [bottom]."""
-        here = f"(max(0,min(1,(({grown} - {0.42 + .08 * step:g}) * 4))) * max(0,min(1,((({height} - {bottom}) - 6) / 12))))"
+        here = f"(max(0,min(1,(({grown} - {0.42 + .07 * step:g}) * 4.2))) * max(0,min(1,((({height} - {bottom}) - 6) / 12))))"
         return f'<Group y="{px(f"(14 * (1 - {here}))")}" alpha="(255 * {here})">\n{inner}</Group>\n'
 
     line = lambda y, size: f"(({y} - {1.05 * size:g}) * #rk)"  # as in text(), for a baseline that is an expression
@@ -242,13 +242,13 @@ def order(i):
     # Without a time the state is the news.
     out += words(1, f"({first} - 6)", text(30, 106, 46, f"ifelse({known},@rear_arrives[{i}],@rear_when[{i}])")
                  + text(30, 144, 23, f"@rear_note[{i}]", f'alpha="190" ellipsis="true" w="{px(w - 60)}"')
-                 + text(30, 176, 23, f"@rear_more[{i}]", f'alpha="190" ellipsis="true" w="{px(w - 60)}" visibility="{has("more")}"'))
+                 + text(30, 173, 23, f"@rear_more[{i}]", f'alpha="190" ellipsis="true" w="{px(w - 60)}" visibility="{has("more")}"'))
     before = "0"
     for step, (label, name) in enumerate(facts, 2):
-        y = f"(({first} + 40) + (40 * {before}))"
+        y = f"(({first} + 36) + (36 * {before}))"
         fact = (f'<Text x="{px(30)}" y="{line(y, 23)}" size="{px(23)}" textExp="\'{label}\'" fontFamily="mipro-demibold" color="#ffffff" enableClip="false" alpha="150"/>\n'
                 f'<Text x="{right}" y="{line(y, 29)}" size="{px(29)}" textExp="@rear_{name}[{i}]" fontFamily="mipro-demibold" color="#ffffff" '
-                f'enableClip="false" align="right" ellipsis="true" w="{px(420)}"/>\n')
+                f'enableClip="false" align="right" ellipsis="true" w="{px(440)}"/>\n')
         out += words(step, y, f'<Group visibility="{has(name)}">\n{fact}</Group>\n')
         before = f"({before} + {has(name)})"
     return out + "</Group>\n"
@@ -274,7 +274,7 @@ RATE = "(60 + (140 * #rear_moving))"
 PULLED = "((#touch_begin_y - #touch_y) / (250 * #rk))"
 VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n' + "".join(
     f'  <Var name="rear_{name}" size="{size}" type="string[]" const="true"/>\n'
-    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, order=ROWS, driver=ROWS, plate=ROWS, host=ROWS, arrives=ROWS, note=ROWS, more=ROWS, red=ROWS, green=ROWS, blue=ROWS, app=5, device=DEVICES, device_color=DEVICES, device_icon=DEVICES, device_low=DEVICES).items()
+    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, order=ROWS, driver=ROWS, phone=ROWS, ride=ROWS, host=ROWS, arrives=ROWS, note=ROWS, more=ROWS, red=ROWS, green=ROWS, blue=ROWS, app=5, device=DEVICES, device_color=DEVICES, device_icon=DEVICES, device_low=DEVICES).items()
 ) + "".join(
     f'  <Var name="rear_{name}_count" type="number" expression="0" const="true"/>\n' for name in ("event", "app", "device")
 ) + "".join(  # what the finger has done, for the expressions below
@@ -486,7 +486,7 @@ def binder(name, count, columns):
 
 BINDERS = binder("events", "rear_event_count", dict(
     day="rear_day", date="rear_date", color="rear_color", title="rear_title", when_text="rear_when", app="rear_order",
-    **{name: f"rear_{name}" for name in ("driver", "plate", "host", "arrives", "note", "more", "red", "green", "blue")},
+    **{name: f"rear_{name}" for name in ("driver", "phone", "ride", "host", "arrives", "note", "more", "red", "green", "blue")},
 )) + binder("apps", "rear_app_count", dict(icon="rear_app")) + binder("devices", "rear_device_count", dict(
     icon="rear_device_icon", text="rear_device", color="rear_device_color", low="rear_device_low"))
 

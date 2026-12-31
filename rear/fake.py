@@ -8,8 +8,8 @@ import card
 
 # package, title, lines: made up, not the words of the real apps
 ORDERS = dict(
-    grab=("com.grabtaxi.passenger", "Đơn hàng đang được giao", ["Cơm Tấm Ba Ghiền", "Tài xế Nguyễn Văn Tuấn", "Biển số 59X1-234.56", "Dự kiến 12 phút", "Đơn nhóm của Lan Anh"]),
-    be=("xyz.be.customer", "Tài xế đang đến", ["Tài xế Trần Minh", "Biển số 51A-123.45", "Dự kiến 5 phút"]),
+    grab=("com.grabtaxi.passenger", "Đơn hàng đang được giao", ["Cơm Tấm Ba Ghiền", "Tài xế Nguyễn Văn Tuấn", "SĐT 0901 234 567", "Honda Wave • 59X1-234.56", "Dự kiến 12 phút", "Đơn nhóm của Lan Anh"]),
+    be=("xyz.be.customer", "Tài xế đang đến", ["Tài xế Trần Minh", "SĐT 0907 654 321", "Toyota Vios • 51A-123.45", "Dự kiến 5 phút"]),
     shopee=("com.deliverynow", "Nhà hàng đang chuẩn bị món", ["Bún Bò Huế O Xuân"]),
 )
 
