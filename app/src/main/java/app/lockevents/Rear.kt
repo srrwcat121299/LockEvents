@@ -1,6 +1,7 @@
 package app.lockevents
 
 import android.Manifest
+import android.app.Notification
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -17,8 +18,13 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
 import java.time.ZoneId
 
+private val EVENTS_URI: Uri = Uri.parse("content://app.lockevents.rear/events")
 private val APPS_URI: Uri = Uri.parse("content://app.lockevents.rear/apps")
 private val DEVICES_URI: Uri = Uri.parse("content://app.lockevents.rear/devices")
 
@@ -51,20 +57,33 @@ class RearProvider : ContentProvider() {
         if (callingPackage !in READERS) throw SecurityException("Not for $callingPackage")
         val context = requireContext()
         return when (uri.lastPathSegment) {
-            "events" -> events(context)
+            "events" -> events(context, deliveries(context))
             "apps" -> MatrixCursor(arrayOf("icon")).apply { RearListener.apps.forEach { addRow(arrayOf(it)) } }
             "devices" -> devices(context)
             else -> throw IllegalArgumentException("$uri")
         }.apply { setNotificationUri(context.contentResolver, uri) }
     }
 
-    private fun events(context: Context): MatrixCursor {
+    /** The orders on their way stand before the events, as rows of the same kind: the card needs no change for them. */
+    private fun deliveries(context: Context): MatrixCursor {
         val cursor = MatrixCursor(arrayOf("day", "date", "color", "title", "when_text"))
+        if (!RearListener.readsDeliveries(context)) return cursor
+        val now = System.currentTimeMillis()
+        for (order in deliveries(RearListener.posted, now)) {
+            val app = DELIVERY_APPS.getValue(order.app)
+            cursor.addRow(arrayOf(app.name, order.eta(now), app.color, order.line, order.status))
+            if (order.host != null) cursor.addRow(arrayOf("Nhóm", "", app.color, order.host, "chủ nhóm"))
+        }
+        return cursor
+    }
+
+    /** Adds the events to [cursor], as far as there is room. */
+    private fun events(context: Context, cursor: MatrixCursor): MatrixCursor {
         fun message(text: Int) = cursor.apply { addRow(arrayOf("", "", "#FFFFFF", context.getString(text), "")) }
         if (!canReadCalendar(context)) return message(R.string.need_permission)
         if (calendarBlockedNow(context)) return message(R.string.blocked_title)
         val now = System.currentTimeMillis()
-        val events = upcoming(readUpcoming(context, now), now, ROWS)
+        val events = upcoming(readUpcoming(context, now), now, ROWS - cursor.count)
         if (events.isEmpty()) return message(R.string.none)
         for (row in Refresh.rows(context, events, now)) {
             val (day, date) = dayBadge(row.event, now, ZoneId.systemDefault())
@@ -122,13 +141,26 @@ private fun deviceIcon(kind: BluetoothClass?) = when (kind?.deviceClass) {
     }
 }
 
-/** Knows which apps have a notification. It looks at nothing but the app and the time. */
+/**
+ * Knows which apps have a notification. Of these it looks at nothing but the app and the time. Only for [DELIVERY_APPS], and
+ * only once the user has switched that on, it also reads the texts. They stay in memory.
+ */
 class RearListener : NotificationListenerService() {
-    override fun onListenerConnected() = update()
-    override fun onListenerDisconnected() = show(emptyList())
+    override fun onListenerConnected() {
+        running = this
+        update()
+    }
+
+    override fun onListenerDisconnected() {
+        running = null
+        show(emptyList())
+        showPosted(emptyList())
+    }
+
     override fun onNotificationRemoved(sbn: StatusBarNotification) = update()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName in DELIVERY_APPS) return update() // those of an order on its way are not clearable
         // Downloads and players post many times a minute: those change nothing here.
         if (sbn.isClearable && apps.firstOrNull()?.substringBefore(',') != sbn.packageName) update()
     }
@@ -140,6 +172,42 @@ class RearListener : NotificationListenerService() {
                 .mapNotNull { packageManager.getLaunchIntentForPackage(it)?.component } // parts of the system have no icon
                 .map { "${it.packageName},${it.className}" },
         )
+        showPosted(
+            if (!readsDeliveries(this)) emptyList()
+            else posted.filter { it.packageName in DELIVERY_APPS }
+                .map { Posted(it.packageName, it.postTime, !it.isClearable, texts(it.notification)) },
+        )
+    }
+
+    private fun texts(notification: Notification): List<String> {
+        val extras = notification.extras
+        val plain = listOf(
+            Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT,
+            Notification.EXTRA_SUB_TEXT, Notification.EXTRA_INFO_TEXT, "android.shortCriticalText", // Android 16
+        ).mapNotNull { extras.getCharSequence(it)?.toString() } +
+            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().map { "$it" }
+        return plain + drawn(notification)
+    }
+
+    /** Grab draws its own layout, whose words are nowhere else: build it, unseen, and collect them. */
+    @Suppress("DEPRECATION")
+    private fun drawn(notification: Notification): List<String> =
+        listOfNotNull(notification.bigContentView, notification.contentView).flatMap { views ->
+            // Whatever is wrong in the layout of another app must not stop this one.
+            try { words(views.apply(this, FrameLayout(this))) } catch (e: RuntimeException) { emptyList() }
+        }
+
+    private fun words(view: View): List<String> = when {
+        view.visibility != View.VISIBLE -> emptyList()
+        view is TextView -> listOf(view.text.toString())
+        view is ViewGroup -> (0 until view.childCount).flatMap { words(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun showPosted(new: List<Posted>) {
+        if (new.isEmpty() && posted.isEmpty()) return
+        posted = new
+        contentResolver.notifyChange(EVENTS_URI, null)
     }
 
     private fun show(new: List<String>) {
@@ -152,6 +220,20 @@ class RearListener : NotificationListenerService() {
         /** "package,activity" of each app, newest notification first: how the card names an icon. */
         @Volatile var apps = emptyList<String>()
             private set
+
+        /** The notifications of delivery apps. */
+        @Volatile var posted = emptyList<Posted>()
+            private set
+
+        private var running: RearListener? = null
+
+        private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        /** Off at first: who gave the access for the icons alone has not agreed to more. */
+        fun readsDeliveries(context: Context) = prefs(context).getBoolean("deliveries", false)
+        fun setReadsDeliveries(context: Context, on: Boolean) {
+            prefs(context).edit().putBoolean("deliveries", on).apply()
+            running?.update()
+        }
 
         fun component(context: Context) = ComponentName(context, RearListener::class.java)
     }

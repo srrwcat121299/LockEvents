@@ -18,6 +18,9 @@ class MainActivity : Activity() {
     private fun hasPermissions() =
         canReadCalendar(this) && getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
+    private fun hasRearAccess() = getSystemService(NotificationManager::class.java)
+        .isNotificationListenerAccessGranted(RearListener.component(this))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.main)
@@ -36,6 +39,13 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.bluetooth).setOnClickListener {
             requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 2)
+        }
+        findViewById<Switch>(R.id.deliveries).apply {
+            isChecked = RearListener.readsDeliveries(this@MainActivity)
+            setOnCheckedChangeListener { _, on ->
+                RearListener.setReadsDeliveries(this@MainActivity, on)
+                if (on && !hasRearAccess()) startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
         }
         if (savedInstanceState == null && !canReadCalendar(this)) askPermissions()
     }
@@ -70,9 +80,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.grant).visibility = if (ready) View.GONE else View.VISIBLE
         findViewById<View>(R.id.calendar_warning).visibility =
             if (ready && calendarOnlyWhileInUse(this)) View.VISIBLE else View.GONE
-        val rearAccess = getSystemService(NotificationManager::class.java)
-            .isNotificationListenerAccessGranted(RearListener.component(this))
-        findViewById<View>(R.id.rear_access).visibility = if (rearAccess) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.rear_access).visibility = if (hasRearAccess()) View.GONE else View.VISIBLE
         findViewById<View>(R.id.bluetooth).visibility = if (canUseBluetooth(this)) View.GONE else View.VISIBLE
         val preview = findViewById<TextView>(R.id.preview)
         if (!ready) preview.setText(R.string.need_permission)

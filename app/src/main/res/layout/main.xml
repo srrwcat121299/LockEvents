@@ -57,6 +57,13 @@
             android:layout_height="wrap_content"
             android:text="@string/rear_access" />
 
+        <Switch
+            android:id="@+id/deliveries"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/deliveries" />
+
         <Button
             android:id="@+id/bluetooth"
             android:layout_width="match_parent"

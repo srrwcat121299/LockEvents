@@ -19,8 +19,8 @@ android {
         minSdk = 33
         // From 31 on Android wraps every custom notification in its own frame with the app icon.
         targetSdk = 30
-        versionCode = 15
-        versionName = "2.3.1"
+        versionCode = 16
+        versionName = "2.4.0"
     }
 
     signingConfigs {

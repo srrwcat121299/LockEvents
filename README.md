@@ -32,6 +32,7 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
 - Đồng hồ, ngày, thời tiết hiện tại và tối đa 5 icon app có thông báo. Chạm vào thời tiết thì dự báo 4 giờ tới bung ra, chạm lần nữa thì thu lại.
 - Pin của tai nghe, loa, đồng hồ Bluetooth đang kết nối, tối đa 2 thiết bị, thiết bị cạn hơn đứng trước. Từ 20% trở xuống số đổi sang màu cam, và chạm vào trời thì thành phố nhắc sạc.
 - 10 sự kiện xếp thành vòng tròn, mỗi lúc thấy 3. Vuốt nhẹ để qua một sự kiện, vuốt mạnh để đi xa hơn; sau 10 giây vòng tự quay về sự kiện gần nhất. Thẻ là kính trong, lấy màu của mặt sông phía sau.
+- Đơn đang giao của Grab, Be, ShopeeFood, Xanh SM, Ahamove, Lalamove đứng đầu vòng sự kiện, nếu bạn bật: trạng thái, thời gian còn lại, biển số, tên tài xế, chủ nhóm. Chỉ hiện được những gì có trong thông báo của app đó.
 - Bitexco, Landmark 81, cầu Ba Son, tháp Vietcombank và IFC One Saigon mang cờ đỏ sao vàng bên sông Sài Gòn. Màu trời, mặt trời và mặt trăng đi theo giờ mọc, lặn thật.
 - Trên sông có Waterbus, taxi sông, du thuyền, ghe và lục bình. Trên bờ có người đi lại theo giờ và thời tiết, tập dưỡng sinh buổi sáng, che ô khi mưa. Dưới đường, tài xế công nghệ và shipper mang màu Grab, Be, Xanh SM, Shopee cùng taxi Xanh SM chạy qua ngẫu nhiên, thành từng cụm như vừa qua đèn đỏ.
 - Hàng quán thay nhau theo giờ: bánh mì, cà phê, cà phê muối, nước mía và xe hoa ban ngày; cá viên chiên, hủ tiếu gõ, xe lồng đèn và đồ chơi UFO buổi tối.
@@ -56,7 +57,7 @@ Trên HyperOS, cần bật thêm:
 1. **Quyền Lịch:** chọn "Luôn cho phép". Nếu chỉ cho phép khi dùng app, thông báo không tự cập nhật được.
 2. **Cài đặt thông báo:** bật "Thông báo Màn hình khóa", rồi bật tiếp trong danh mục "Sự kiện trên màn hình khoá".
 3. **Tự khởi chạy**, và đặt pin thành "Không hạn chế", để thông báo quay lại sau khi khởi động máy.
-4. **Quyền truy cập thông báo**, nếu muốn màn hình sau hiện icon app. App chỉ xem app nào có thông báo và lúc nào, không đọc nội dung.
+4. **Quyền truy cập thông báo**, nếu muốn màn hình sau hiện icon app. Mặc định app chỉ xem app nào có thông báo và lúc nào, không đọc nội dung. Nếu bạn bật công tắc đơn giao hàng, app đọc thêm nội dung thông báo của riêng Grab, Be, ShopeeFood, Xanh SM, Ahamove và Lalamove, chỉ giữ trong bộ nhớ.
 5. **Thiết bị ở gần (Bluetooth)**, nếu muốn màn hình sau hiện pin tai nghe: mở app và bấm nút tương ứng. App chỉ đọc mức pin và loại thiết bị.
 
 Để ký bản phát hành, tạo `keystore.properties` ở thư mục gốc với `storeFile`, `storePassword`, `keyAlias` và `keyPassword`. File này và file khoá không được đưa vào git.
@@ -95,6 +96,7 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 |---|---|
 | `app/src/main/java/app/lockevents/Events.kt` | Chọn và ghi nhãn sự kiện, có test đi kèm |
 | `app/src/main/java/app/lockevents/Refresh.kt`, `PinService.kt` | Thông báo trên màn hình khoá |
+| `app/src/main/java/app/lockevents/Delivery.kt` | Đọc đơn giao hàng từ chữ trong thông báo, có test đi kèm |
 | `app/src/main/java/app/lockevents/Rear.kt` | Cấp dữ liệu cho màn hình sau, chỉ cho app màn hình sau của Xiaomi và adb |
 | `rear/card.py` | Bố cục thẻ, dựng và cài thẻ |
 | `rear/sky.js` | Vẽ bầu trời và thành phố |
