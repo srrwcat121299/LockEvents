@@ -12,6 +12,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
@@ -173,7 +174,7 @@ class RearListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) = update()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (sbn.packageName in DELIVERY_APPS) return update() // those of an order on its way are not clearable
+        if (deliveryApp(sbn) != null) return update() // those of an order on its way are not clearable
         // Downloads and players post many times a minute: those change nothing here.
         if (sbn.isClearable && apps.firstOrNull()?.substringBefore(',') != sbn.packageName) update()
     }
@@ -187,9 +188,17 @@ class RearListener : NotificationListenerService() {
         )
         showPosted(
             if (!readsDeliveries(this)) emptyList()
-            else posted.filter { it.packageName in DELIVERY_APPS }
-                .map { Posted(it.packageName, it.postTime, !it.isClearable, texts(it.notification)) },
+            else posted.mapNotNull { sbn ->
+                deliveryApp(sbn)?.let { Posted(it, sbn.postTime, !sbn.isClearable, texts(sbn.notification)) }
+            },
         )
+    }
+
+    /** In a debug build adb may pose as one of the apps, with its package as the tag: see rear/fake.py. */
+    private fun deliveryApp(sbn: StatusBarNotification): String? {
+        val debug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        val app = if (debug && sbn.packageName == "com.android.shell") sbn.tag else sbn.packageName
+        return app?.takeIf { it in DELIVERY_APPS }
     }
 
     private fun texts(notification: Notification): List<String> {

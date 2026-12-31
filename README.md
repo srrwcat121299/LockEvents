@@ -83,6 +83,8 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 
 Để xem và thử thẻ trên máy tính trước, chạy `python rear/preview.py` sau khi `build` rồi mở `rear/out/preview.html`: vuốt và chạm bằng chuột, đổi giờ, ngày và thời tiết. `python rear/preview.py check` tự thử các thao tác đó và vẽ mọi giờ của mọi kiểu ngày.
 
+Để thử đơn giao hàng khi chưa có đơn thật, cài bản **debug** của app, bật công tắc đơn giao hàng, cắm adb rồi chạy `python rear/fake.py grab` (hoặc `be`, `shopee`). `python rear/fake.py grab done` kết thúc đơn đó.
+
 ## Giới hạn
 
 - Mới chạy trên một máy: Xiaomi 17 Pro Max, HyperOS 4. Một bản cập nhật của Xiaomi có thể làm thẻ ngừng hoạt động.
@@ -102,6 +104,7 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 | `rear/sky.js` | Vẽ bầu trời và thành phố |
 | `rear/life.js` | Vẽ tàu thuyền, người, xe, hàng quán, mưa, và câu nói khi chạm |
 | `rear/preview.py` | Xem và kiểm tra thẻ trên máy tính |
+| `rear/fake.py` | Gửi thông báo đơn hàng giả qua adb để thử |
 | `rear/people.py` | Tính bảng số người ra phố theo giờ cho `life.js` |
 
 Repo không chứa file nào của Xiaomi: `card.py` lấy thẻ thời tiết từ chính điện thoại của bạn. Dự án không liên quan tới Xiaomi hay các hãng tàu, hãng xe được vẽ trong nền.

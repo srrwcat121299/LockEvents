@@ -37,6 +37,13 @@ class DeliveryTest {
         assertEquals(listOf(grab, be), apps(5, 1))
     }
 
+    @Test fun `reads the made-up orders of rear-fake`() {
+        val grab = one("Đơn hàng đang được giao", "Cơm Tấm Ba Ghiền", "Tài xế Nguyễn Văn Tuấn", "Biển số 59X1-234.56", "Dự kiến 12 phút", "Đơn nhóm của Lan Anh", ongoing = false)!!
+        assertEquals(listOf("Đang giao", "Nguyễn Văn Tuấn", "59X1-234.56", "Lan Anh", "Cơm Tấm Ba Ghiền"), listOf(grab.status, grab.driver, grab.plate, grab.host, grab.more))
+        assertEquals("Đang làm", one("Nhà hàng đang chuẩn bị món", "Bún Bò Huế O Xuân", ongoing = false)!!.status)
+        assertNull(one("Đơn hàng đã được giao", "Chúc bạn ngon miệng", ongoing = false))
+    }
+
     @Test fun `minutes count down from the post, and vanish when over`() {
         val order = deliveries(listOf(posted("Đang giao", "Còn 12 phút", ago = 5)), now).single()
         assertEquals("7'", order.eta(now))
