@@ -140,8 +140,12 @@ def clock_apps():
         out += (f'<Image srcExp="\'assets/city/buds.webp\'" x="{left}" y="{px(118)}" w="{px(40)}" h="{px(40)}" '
                 f'visibility="((#rear_device_count }} {i}) ** {buds})"/>\n')
         left = f"({left} + (ifelse({buds},46,0) * #rk))"
-        out += text(left, 147, 25, f"@rear_device[{i}]", f'name="rear_device_{i}" visibility="(#rear_device_count }} {i})" {SHADOW}', color=f"@rear_device_color_{i}")
-        left = f"(({left} + #rear_device_{i}.text_width) + {px(12)})"
+        # The codec of headphones stands under their battery, which makes room for it.
+        there, codec = f'visibility="(#rear_device_count }} {i})"', f"(! strIsEmpty(@rear_device_codec[{i}]))"
+        out += f'<Group y="((ifelse({codec},(- 9),0)) * #rk)" {there}>\n' + text(
+            left, 147, 25, f"@rear_device[{i}]", f'name="rear_device_{i}" {SHADOW}', color=f"@rear_device_color_{i}") + "</Group>\n"
+        out += text(left, 157, 16, f"@rear_device_codec[{i}]", f'name="rear_device_codec_{i}" {there} alpha="225" {SHADOW}')
+        left = f"(({left} + max(#rear_device_{i}.text_width,#rear_device_codec_{i}.text_width)) + {px(12)})"
 
     out += text(RIGHT, 147, 26, "('+' + int((#rear_app_count - #rear_app_room)))", 'align="right" visibility="(#rear_app_count } #rear_app_room)"')
     for i in range(5):
@@ -275,7 +279,7 @@ RATE = "(60 + (140 * #rear_moving))"
 PULLED = "((#touch_begin_y - #touch_y) / (250 * #rk))"
 VARIABLES = '  <Var name="rk" type="number" expression="(#view_width / 976)"/>\n' + "".join(
     f'  <Var name="rear_{name}" size="{size}" type="string[]" const="true"/>\n'
-    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, order=ROWS, driver=ROWS, phone=ROWS, ride=ROWS, host=ROWS, arrives=ROWS, note=ROWS, more=ROWS, red=ROWS, green=ROWS, blue=ROWS, app=5, device=DEVICES, device_color=DEVICES, device_icon=DEVICES, device_low=DEVICES).items()
+    for name, size in dict(day=ROWS, date=ROWS, color=ROWS, title=ROWS, when=ROWS, order=ROWS, driver=ROWS, phone=ROWS, ride=ROWS, host=ROWS, arrives=ROWS, note=ROWS, more=ROWS, red=ROWS, green=ROWS, blue=ROWS, app=5, device=DEVICES, device_color=DEVICES, device_icon=DEVICES, device_low=DEVICES, device_codec=DEVICES).items()
 ) + "".join(
     f'  <Var name="rear_{name}_count" type="number" expression="0" const="true"/>\n' for name in ("event", "app", "device")
 ) + "".join(  # what the finger has done, for the expressions below
@@ -489,7 +493,7 @@ BINDERS = binder("events", "rear_event_count", dict(
     day="rear_day", date="rear_date", color="rear_color", title="rear_title", when_text="rear_when", app="rear_order",
     **{name: f"rear_{name}" for name in ("driver", "phone", "ride", "host", "arrives", "note", "more", "red", "green", "blue")},
 )) + binder("apps", "rear_app_count", dict(icon="rear_app")) + binder("devices", "rear_device_count", dict(
-    icon="rear_device_icon", text="rear_device", color="rear_device_color", low="rear_device_low"))
+    icon="rear_device_icon", text="rear_device", color="rear_device_color", low="rear_device_low", codec="rear_device_codec"))
 
 
 # --- Xiaomi's card, changed ---

@@ -55,11 +55,15 @@ private fun MatrixCursor.add(vararg values: String) = addRow(values.toList() + L
 class RearProvider : ContentProvider() {
     override fun onCreate(): Boolean {
         val changes = IntentFilter(BATTERY_LEVEL_CHANGED).apply {
+            addAction(CODEC_CHANGED)
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
         }
         requireContext().registerReceiver(object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) = context.contentResolver.notifyChange(DEVICES_URI, null)
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == CODEC_CHANGED) Codecs.changed(context, intent)
+                context.contentResolver.notifyChange(DEVICES_URI, null)
+            }
         }, changes)
         return true
     }
@@ -109,10 +113,10 @@ class RearProvider : ContentProvider() {
 
     /**
      * The connected devices that tell their battery, the emptiest first. [icon]: a picture in the card, or none and then the
-     * text has an emoji. [low]: 1 headphones, 2 something else, 0 not low.
+     * text has an emoji. [low]: 1 headphones, 2 something else, 0 not low. [codec]: of headphones, empty when not known.
      */
     private fun devices(context: Context): MatrixCursor {
-        val cursor = MatrixCursor(arrayOf("icon", "text", "color", "low"))
+        val cursor = MatrixCursor(arrayOf("icon", "text", "color", "low", "codec"))
         if (!canUseBluetooth(context)) return cursor
         val bonded = try {
             context.getSystemService(BluetoothManager::class.java).adapter?.bondedDevices
@@ -124,7 +128,7 @@ class RearProvider : ContentProvider() {
             .forEach { (device, level) ->
                 val icon = deviceIcon(device.bluetoothClass)
                 val low = if (level > 20) 0 else if (icon == null) 1 else 2
-                cursor.addRow(arrayOf(if (icon == null) "buds" else "", "${icon.orEmpty()} $level%".trim(), if (low > 0) "#FFB04D" else "#FFFFFF", "$low"))
+                cursor.addRow(arrayOf(if (icon == null) "buds" else "", "${icon.orEmpty()} $level%".trim(), if (low > 0) "#FFB04D" else "#FFFFFF", "$low", if (icon == null) Codecs.of(context, device).orEmpty() else ""))
             }
         return cursor
     }

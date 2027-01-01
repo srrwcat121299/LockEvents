@@ -34,7 +34,7 @@ App Android hiện các sự kiện sắp tới trong lịch lên **màn hình k
 **Thẻ màn hình sau**
 
 - Đồng hồ, ngày, thời tiết hiện tại và tối đa 5 icon app có thông báo. Chạm vào thời tiết thì dự báo 4 giờ tới bung ra, chạm lần nữa thì thu lại.
-- Pin của tai nghe, loa, đồng hồ Bluetooth đang kết nối, tối đa 2 thiết bị, thiết bị cạn hơn đứng trước. Từ 20% trở xuống số đổi sang màu cam, và chạm vào trời thì thành phố nhắc sạc.
+- Pin của tai nghe, loa, đồng hồ Bluetooth đang kết nối, tối đa 2 thiết bị, thiết bị cạn hơn đứng trước. Dưới pin tai nghe là codec đang dùng, như LDAC hay aptX. Từ 20% trở xuống số đổi sang màu cam, và chạm vào trời thì thành phố nhắc sạc.
 - 10 sự kiện xếp thành vòng tròn, mỗi lúc thấy 3. Vuốt nhẹ để qua một sự kiện, vuốt mạnh để đi xa hơn; sau 10 giây vòng tự quay về sự kiện gần nhất. Thẻ là kính trong, lấy màu của mặt sông phía sau.
 - Đơn đang giao của Grab, Be, ShopeeFood, Xanh SM, Ahamove, Lalamove đứng đầu vòng sự kiện, nếu bạn bật. Góc trái thẻ mang màu của app: Grab xanh lá, Be vàng, ShopeeFood cam. Chạm vào thì thẻ bung ra với trạng thái, thời gian còn lại, tài xế, số điện thoại, biển số, loại xe, chủ nhóm; chạm lần nữa thì thu lại. Chỉ hiện được những gì có trong thông báo của app đó.
 - Bitexco, Landmark 81, cầu Ba Son, tháp Vietcombank và IFC One Saigon mang cờ đỏ sao vàng bên sông Sài Gòn. Màu trời, mặt trời và mặt trăng đi theo giờ mọc, lặn thật.
@@ -94,6 +94,7 @@ Sau khi `install` hoặc `restore`, vào cài đặt màn hình sau, gỡ thẻ 
 - Mới chạy trên một máy: Xiaomi 17 Pro Max, HyperOS 4. Một bản cập nhật của Xiaomi có thể làm thẻ ngừng hoạt động.
 - Chưa đo mức hao pin của phần chuyển động.
 - Android chỉ cho app một mức pin chung cho mỗi thiết bị Bluetooth, không tách tai trái, tai phải và hộp sạc. Thiết bị không báo pin thì không hiện.
+- Android chỉ báo codec lúc nó được chọn hoặc thay đổi, nên app nhớ codec gần nhất của từng tai nghe. Nếu chưa thấy codec sau khi cài, đổi codec một lần trong cài đặt Bluetooth của tai nghe, hoặc khởi động lại máy. Nghe qua LE Audio thì không có codec này.
 - Khi màn hình sau mờ đi (AOD), cảnh đứng yên và được thiết kế để vẽ lại mỗi phút.
 
 ## Mã nguồn
